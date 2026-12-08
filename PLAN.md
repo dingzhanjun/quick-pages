@@ -47,8 +47,8 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 - **Same-site with the app**: app session cookies use the `__Host-` prefix; every mutating API route checks `Origin` and CSRF tokens.
 - **ZIP safety**: inspect entries before extracting; reject `../`, absolute paths and symlinks; cap file count, expanded size and compression ratio; ignore `__MACOSX/` and `.DS_Store`; if everything sits under one top-level folder, use that folder as the root; require `index.html`.
 - **Path rewriting**: absolute paths in HTML/CSS (`/css/x.css`) → `/<slug>/css/x.css`.
-- **Passwords**: Worker shows a form, sets an HttpOnly, path-scoped (`/<slug>/`) cookie signed with HMAC over slug + password_version. Changing the password invalidates old cookies. Covers HTML and assets.
-- **Previews** of pending deploys: `pages.levrallc.com/_preview/<deployId>/…?token=…` with a short-lived HMAC token, usable by the owner and admin. Same CSP.
+- **Passwords**: Worker shows a form, sets an HttpOnly, path-scoped (`/<slug>/`) cookie signed with HMAC over slug + password_version. Changing the password invalidates old cookies. Covers HTML and assets. Passwords are stored as a keyed HMAC (Workers' free-plan CPU budget rules out slow KDFs); add a Cloudflare rate-limiting rule on `/_qp/unlock/*` at deploy.
+- **Previews** of pending deploys: `pages.levrallc.com/_qp/preview?token=…` (short-lived HMAC token, minted by the app for the owner or an admin) sets a cookie scoped to `/<slug>/`, and the Worker then serves the pending deploy at the real address to that browser. A separate preview path wouldn't work because rewritten links point at `/<slug>/…`. Same CSP.
 
 ## Phases
 
@@ -56,7 +56,7 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 2. **`packages/zip`** (test-first) — entry inspection, limits, root detection, extraction, HTML/CSS/SVG sanitizer, path rewriting, sanitizer report. Malicious-ZIP fixtures.
 3. **Auth** — Better Auth (email/password, verification, reset, Google), Resend, Turnstile, `__Host-` cookies, Origin/CSRF middleware, admin flag.
 4. **Upload pipeline** ✅ — upload form with a **required description** (10–500 chars, `src/lib/page-input.ts`, validated in the form and the API; shown to the reviewer), slug picker (`a-z0-9-`, 3–60 chars, unique, reserved names), lifetime choice. The ZIP (max 50 MB) is uploaded **through the app** rather than presigned to R2 (simpler, no R2 credentials or bucket CORS; stays under Cloudflare's 100 MB proxy limit). Revisit direct-to-R2 uploads if paid plans with bigger pages are added. pg-boss job: process → write files via the Worker's internal API to `sites/<pageId>/<deployId>/` (keyed by page id so slug renames don't move files) and archive the original ZIP at `uploads/<pageId>/<deployId>.zip` → `pending_review` → email admins.
-5. **Worker** — slug → KV → R2 streaming, content types, directory → `index.html`, page's own `404.html`, expired / taken-down / not-found pages, CSP headers, password gate, preview route.
+5. **Worker** ✅ — slug → KV → R2 streaming, content types, directory → `index.html`, page's own `404.html`, expired / taken-down / not-found pages, CSP headers, password gate, preview route.
 6. **Owner dashboard** — list pages and statuses, upload / re-upload, preview, view sanitizer report and rejection reasons, rename slug, set password, set lifetime, delete.
 7. **Admin** — review queue with preview + sanitizer report, approve (flip KV pointer, set expiry, email owner) / reject with reason, reports inbox, takedown (delete KV entry and R2 objects), suspend user.
 8. **Lifecycle & limits** — per-user quotas, upload rate limits, pending-review cap, daily pg-boss cleanup of expired pages and superseded/rejected deploys.

@@ -27,7 +27,8 @@ async function Dashboard() {
     orderBy: desc(pages.createdAt),
     with: { deploys: { orderBy: desc(deploys.createdAt), limit: 1 } },
   });
-  const pagesHost = env().PAGES_URL.replace(/^https?:\/\//, "");
+  const pagesUrl = env().PAGES_URL;
+  const pagesHost = pagesUrl.replace(/^https?:\/\//, "");
 
   return (
     <>

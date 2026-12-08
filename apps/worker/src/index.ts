@@ -1,19 +1,13 @@
-import { withSecurityHeaders } from "./headers";
 import { handleInternal, INTERNAL_PREFIX } from "./internal";
+import { notFound, serve } from "./serve";
 
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith(INTERNAL_PREFIX)) {
-      const response = await handleInternal(request, env);
-      if (response) return response;
+      // Unauthorized internal calls look exactly like a missing page.
+      return (await handleInternal(request, env)) ?? notFound();
     }
-    // Page serving (KV lookup, R2 streaming, password gate) lands in Phase 5.
-    return notFound();
+    return serve(request, env);
   },
 } satisfies ExportedHandler<Env>;
-
-function notFound(): Response {
-  const headers = withSecurityHeaders(new Headers({ "Content-Type": "text/plain; charset=utf-8" }));
-  return new Response("Page not found", { status: 404, headers });
-}

@@ -17,8 +17,17 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-export function withSecurityHeaders(headers: Headers = new Headers()): Headers {
-  headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+/** The Worker's own password page is the one place a form may post (to the Worker itself). */
+export const PASSWORD_PAGE_POLICY = CONTENT_SECURITY_POLICY.replace(
+  "form-action 'none'",
+  "form-action 'self'",
+);
+
+export function withSecurityHeaders(
+  headers: Headers = new Headers(),
+  policy = CONTENT_SECURITY_POLICY,
+): Headers {
+  headers.set("Content-Security-Policy", policy);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   return headers;

@@ -1,3 +1,4 @@
+import type { PageEntry } from "@quick-page/page-access";
 /**
  * Internal storage API used by apps/web (on the VPS) to write and delete page files, so that
  * Cloudflare credentials never leave Cloudflare. Every request needs the shared secret; anything
@@ -5,13 +6,17 @@
  *
  *   PUT    /_internal/objects/<key>            body = file bytes, Content-Type = file type
  *   DELETE /_internal/objects?prefix=<prefix>  deletes every object under the prefix
+ *   PUT    /_internal/pages/<slug>              body = PageEntry JSON; publishes the slug
+ *   DELETE /_internal/pages/<slug>              unpublishes the slug
  */
+
 export const INTERNAL_PREFIX = "/_internal/";
 
 const ALLOWED_KEY_PREFIXES = ["sites/", "uploads/"];
 
 export interface InternalEnv {
   SITES: R2Bucket;
+  PAGES: KVNamespace;
   INTERNAL_API_SECRET?: string;
 }
 
@@ -51,7 +56,33 @@ export async function handleInternal(request: Request, env: InternalEnv): Promis
     return json({ ok: true, deleted });
   }
 
+  const page = /^pages\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
+  if (page) {
+    const slug = page[1]!;
+    if (request.method === "DELETE") {
+      await env.PAGES.delete(slug);
+      return json({ ok: true });
+    }
+    if (request.method === "PUT") {
+      const entry = parsePageEntry(await request.json().catch(() => null));
+      if (!entry) return json({ error: "invalid page entry" }, 400);
+      await env.PAGES.put(slug, JSON.stringify(entry));
+      return json({ ok: true });
+    }
+  }
+
   return json({ error: "not found" }, 404);
+}
+
+function parsePageEntry(value: unknown): PageEntry | null {
+  const v = value as Partial<PageEntry> | null;
+  const id = /^[0-9a-f-]{36}$/;
+  if (!v || typeof v.pageId !== "string" || !id.test(v.pageId)) return null;
+  if (typeof v.deployId !== "string" || !id.test(v.deployId)) return null;
+  if (v.expiresAt !== null && typeof v.expiresAt !== "number") return null;
+  const pw = v.password;
+  if (pw !== null && (typeof pw?.hash !== "string" || typeof pw.version !== "number")) return null;
+  return { pageId: v.pageId, deployId: v.deployId, expiresAt: v.expiresAt, password: pw };
 }
 
 function isAllowedKey(key: string): boolean {

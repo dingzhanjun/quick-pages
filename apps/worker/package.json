@@ -14,5 +14,8 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "wrangler": "^4.171.1"
+  },
+  "dependencies": {
+    "@quick-page/page-access": "workspace:*"
   }
 }

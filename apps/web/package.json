@@ -15,6 +15,7 @@
     "admin:grant": "node scripts/grant-admin.mjs"
   },
   "dependencies": {
+    "@quick-page/page-access": "workspace:*",
     "@quick-page/zip": "workspace:*",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",

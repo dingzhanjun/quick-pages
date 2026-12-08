@@ -1,4 +1,5 @@
 import "server-only";
+import type { PageEntry } from "@quick-page/page-access";
 import { env } from "./env";
 
 /**
@@ -38,4 +39,17 @@ export function siteFilesPrefix(pageId: string, deployId: string): string {
 
 export function originalZipKey(pageId: string, deployId: string): string {
   return `uploads/${pageId}/${deployId}.zip`;
+}
+
+/** Makes `slug` serve the given deploy (KV is what the Worker reads). */
+export async function publishPage(slug: string, entry: PageEntry): Promise<void> {
+  await call(`pages/${encodeURIComponent(slug)}`, {
+    method: "PUT",
+    body: JSON.stringify(entry),
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+export async function unpublishPage(slug: string): Promise<void> {
+  await call(`pages/${encodeURIComponent(slug)}`, { method: "DELETE" });
 }

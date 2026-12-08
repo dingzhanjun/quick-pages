@@ -1,2 +1,4 @@
 # Local secrets for `wrangler dev` (copy to .dev.vars). Must match apps/web/.env.
 INTERNAL_API_SECRET=
+# Signs page passwords, unlock cookies and preview links. Must match apps/web/.env.
+PAGE_SIGNING_SECRET=

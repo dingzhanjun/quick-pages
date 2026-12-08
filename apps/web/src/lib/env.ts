@@ -24,6 +24,8 @@ const schema = z.object({
   // apps/worker's internal storage API; the secret must match the Worker's INTERNAL_API_SECRET.
   WORKER_URL: z.url().default("http://localhost:8787"),
   INTERNAL_API_SECRET: z.string().min(32, "INTERNAL_API_SECRET must be at least 32 characters"),
+  // Signs page passwords and preview links; must match apps/worker's PAGE_SIGNING_SECRET.
+  PAGE_SIGNING_SECRET: z.string().min(32, "PAGE_SIGNING_SECRET must be at least 32 characters"),
   // Uploaded ZIPs wait here until the processing job picks them up.
   UPLOAD_DIR: z.string().default(join(tmpdir(), "quick-page-uploads")),
   TURNSTILE_SITE_KEY: isProductionRuntime
