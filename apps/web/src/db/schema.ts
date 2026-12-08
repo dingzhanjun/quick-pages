@@ -11,6 +11,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
 
 export const pageStatus = pgEnum("page_status", ["pending", "live", "expired", "taken_down"]);
 
@@ -35,8 +38,9 @@ export const pages = pgTable(
   "pages",
   {
     id: uuid().primaryKey().defaultRandom(),
-    // References the Better Auth user table, added with auth in Phase 3.
-    ownerId: text().notNull(),
+    ownerId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     slug: text().notNull(),
     // Required on upload; shown on the dashboard and to the reviewer. Rules: src/lib/page-input.ts.
     description: text().notNull(),
@@ -95,7 +99,8 @@ export const reports = pgTable(
   (t) => [index("reports_page_idx").on(t.pageId)],
 );
 
-export const pagesRelations = relations(pages, ({ many }) => ({
+export const pagesRelations = relations(pages, ({ one, many }) => ({
+  owner: one(user, { fields: [pages.ownerId], references: [user.id] }),
   deploys: many(deploys),
   reports: many(reports),
 }));

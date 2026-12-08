@@ -8,6 +8,13 @@
       "when": 1796758093306,
       "tag": "0000_curvy_arachne",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796758996277,
+      "tag": "0001_mature_shatterstar",
+      "breakpoints": true
     }
   ]
 }

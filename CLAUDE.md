@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **quick-page**: users upload a ZIP of a static, script-free website; an admin approves it; it is published at `pages.levrallc.com/<slug>/`. The app (sign-up, upload, dashboard, admin) runs at `levrallc.com`.
 
-`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. Phases 1 (scaffold) and 2 (ZIP processor) are done; check `PLAN.md` for what comes next.
+`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. Phases 1 (scaffold), 2 (ZIP processor) and 3 (auth) are done; check `PLAN.md` for what comes next.
 
 ## Commands
 
@@ -29,13 +29,15 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 ```
 
 - The web dev server uses port **3100** (3000 is used by other local projects).
-- `apps/web` reads `.env` (copy from `.env.example`); `drizzle.config.ts` loads it itself.
+- `apps/web` reads `.env` (copy from `.env.example`; set `BETTER_AUTH_SECRET`); `drizzle.config.ts` and `scripts/` load it themselves. Server env is validated in `src/lib/env.ts` — add new variables there. Blank values count as unset. Locally, emails are printed to the dev-server log instead of sent, and Turnstile uses Cloudflare's always-pass test keys (any `x-captcha-response` value passes).
+- Make someone admin: `pnpm --filter @quick-page/web admin:grant <email>` (add `--revoke` to undo). The user must have signed up.
 - After changing `apps/worker/wrangler.jsonc`, run `pnpm --filter @quick-page/worker types` to regenerate `worker-configuration.d.ts` (committed).
 - `apps/web` typecheck runs `next typegen` first (needed for globals like `LayoutProps`).
 
 ## Layout
 
 - `apps/web` — Next.js 16 (App Router, `src/`, Tailwind 4, `cacheComponents` on). **Read `apps/web/AGENTS.md` and the bundled docs in `node_modules/next/dist/docs/` before writing Next.js code**; this version differs from older Next.js. With Cache Components, route handlers that hit the DB must `await connection()` first. DB access: `src/db` (Drizzle + postgres.js, `snake_case` casing; server-only).
+- Auth (`apps/web/src/lib/auth.ts`): Better Auth with the Drizzle adapter. Its tables live in `src/db/auth-schema.ts` and are hand-maintained; keep them in sync with Better Auth's field names. Extra user columns also need `user.additionalFields` (with `input: false` for anything users must not set, like `isAdmin`). Sign-up, sign-in and password reset require a Turnstile token in the `x-captcha-response` header. Server code gets the user through `src/lib/session.ts` (`getSession` / `requireUser` / `requireAdmin`); those read request headers, so with Cache Components they must run inside `<Suspense>`. `src/proxy.ts` (Next 16's renamed middleware) only does a fast signed-out redirect plus the CSRF origin check for every non-GET `/api/*` request; pages must still check the session themselves.
 - `apps/worker` — Cloudflare Worker for `pages.levrallc.com`. Bindings: `SITES` (R2, files at `sites/<slug>/<deployId>/…`) and `PAGES` (KV, `slug → {deployId, expiresAt, password info}`, written only by `apps/web` on approval). Local R2/KV state persists in `.wrangler/state` at the repo root.
 - `packages/zip` — pure TypeScript, imported by `apps/web` as source (`exports` points at `src/index.ts`, no build step). Entry point: `processZip(bytes, { slug })` → `{ files, totalSize, report }`, or throws `ZipError` (with a user-safe message and a `code`) when the whole upload must be rejected. Pipeline: `read-zip.ts` validates the central directory before decompressing anything (yauzl, names decoded and checked by `paths.ts`) → hidden/OS junk dropped and a single top-level folder becomes the root → `content-types.ts` allowlist removes other files → `html.ts` (parse5, element allowlist) / `css.ts` (css-tree) sanitize and rewrite, `svg.ts` rejects unsafe standalone SVGs. Every URL goes through `urls.ts` `classifyUrl`, which reads URLs the way browsers do (strips control chars, treats `\` as `/`). Changes are recorded via `ReportBuilder` for the owner and reviewer. Tests build hostile ZIPs byte-by-byte with `src/testing/build-zip.ts`.
 - Lint: `apps/web` uses its own Next.js ESLint config; everything else uses the root `eslint.config.mjs`.
