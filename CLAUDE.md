@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **quick-page**: users upload a ZIP of a static, script-free website; an admin approves it; it is published at `pages.levrallc.com/<slug>/`. The app (sign-up, upload, dashboard, admin) runs at `levrallc.com`.
 
-`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. Phase 1 (scaffold) is done; check `PLAN.md` for what comes next.
+`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. Phases 1 (scaffold) and 2 (ZIP processor) are done; check `PLAN.md` for what comes next.
 
 ## Commands
 
@@ -37,7 +37,7 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 
 - `apps/web` — Next.js 16 (App Router, `src/`, Tailwind 4, `cacheComponents` on). **Read `apps/web/AGENTS.md` and the bundled docs in `node_modules/next/dist/docs/` before writing Next.js code**; this version differs from older Next.js. With Cache Components, route handlers that hit the DB must `await connection()` first. DB access: `src/db` (Drizzle + postgres.js, `snake_case` casing; server-only).
 - `apps/worker` — Cloudflare Worker for `pages.levrallc.com`. Bindings: `SITES` (R2, files at `sites/<slug>/<deployId>/…`) and `PAGES` (KV, `slug → {deployId, expiresAt, password info}`, written only by `apps/web` on approval). Local R2/KV state persists in `.wrangler/state` at the repo root.
-- `packages/zip` — pure TypeScript ZIP inspection/extraction/sanitizing, imported by `apps/web` as source (`exports` points at `src/index.ts`, no build step).
+- `packages/zip` — pure TypeScript, imported by `apps/web` as source (`exports` points at `src/index.ts`, no build step). Entry point: `processZip(bytes, { slug })` → `{ files, totalSize, report }`, or throws `ZipError` (with a user-safe message and a `code`) when the whole upload must be rejected. Pipeline: `read-zip.ts` validates the central directory before decompressing anything (yauzl, names decoded and checked by `paths.ts`) → hidden/OS junk dropped and a single top-level folder becomes the root → `content-types.ts` allowlist removes other files → `html.ts` (parse5, element allowlist) / `css.ts` (css-tree) sanitize and rewrite, `svg.ts` rejects unsafe standalone SVGs. Every URL goes through `urls.ts` `classifyUrl`, which reads URLs the way browsers do (strips control chars, treats `\` as `/`). Changes are recorded via `ReportBuilder` for the owner and reviewer. Tests build hostile ZIPs byte-by-byte with `src/testing/build-zip.ts`.
 - Lint: `apps/web` uses its own Next.js ESLint config; everything else uses the root `eslint.config.mjs`.
 
 ## Decisions (supersede README.md)

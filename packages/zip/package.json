@@ -12,6 +12,13 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7"
+    "@types/css-tree": "^3.2.0",
+    "@types/node": "^22.20.7",
+    "@types/yauzl": "^3.4.0"
+  },
+  "dependencies": {
+    "css-tree": "^3.2.1",
+    "parse5": "^8.1.1",
+    "yauzl": "^3.4.0"
   }
 }

@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest";
+import { ZipError, type ZipErrorCode } from "./errors";
+import { DEFAULT_ZIP_LIMITS } from "./limits";
+import { processZip } from "./process";
+import { buildZip, type FixtureEntry } from "./testing/build-zip";
+
+const INDEX = { name: "index.html", data: "<!doctype html><title>Trip</title><p>Hello</p>" };
+
+function process(entries: FixtureEntry[], limits = DEFAULT_ZIP_LIMITS) {
+  return processZip(buildZip(entries), { slug: "trip", limits });
+}
+
+async function expectZipError(promise: Promise<unknown>, code: ZipErrorCode) {
+  const err = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(ZipError);
+  expect((err as ZipError).code).toBe(code);
+}
+
+function text(site: Awaited<ReturnType<typeof processZip>>, path: string): string {
+  const file = site.files.find((f) => f.path === path);
+  if (!file) throw new Error(`missing ${path}`);
+  return new TextDecoder().decode(file.body);
+}
+
+describe("processZip", () => {
+  it("publishes a simple site with content types", async () => {
+    const site = await process([
+      INDEX,
+      { name: "css/", data: "" },
+      { name: "css/site.css", data: "body{color:red}" },
+      { name: "img/logo.png", data: new Uint8Array([137, 80, 78, 71]), deflate: false },
+    ]);
+    expect(site.files.map((f) => [f.path, f.contentType])).toEqual([
+      ["index.html", "text/html; charset=utf-8"],
+      ["css/site.css", "text/css; charset=utf-8"],
+      ["img/logo.png", "image/png"],
+    ]);
+    expect(text(site, "css/site.css")).toBe("body{color:red}");
+    expect(site.totalSize).toBe(site.files.reduce((n, f) => n + f.body.byteLength, 0));
+    expect(site.report).toMatchObject({ strippedRootFolder: null, removedFiles: [], issues: [] });
+  });
+
+  it("uses a single top-level folder as the site root", async () => {
+    const site = await process([
+      { name: "my-site/", data: "" },
+      { name: "my-site/index.html", data: INDEX.data },
+      { name: "my-site/about.html", data: "<p>About</p>" },
+    ]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.html", "about.html"]);
+    expect(site.report.strippedRootFolder).toBe("my-site");
+  });
+
+  it("ignores macOS junk and hidden files such as .env", async () => {
+    const site = await process([
+      { name: "my-site/index.html", data: INDEX.data },
+      { name: "__MACOSX/my-site/._index.html", data: "junk" },
+      { name: "my-site/.DS_Store", data: "junk" },
+      { name: "my-site/.env", data: "SECRET=1" },
+      { name: "my-site/.git/config", data: "x" },
+    ]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.html"]);
+    expect(site.report.removedFiles).toEqual([]);
+  });
+
+  it("removes JavaScript and other disallowed files and reports them", async () => {
+    const site = await process([
+      INDEX,
+      { name: "app.js", data: "alert(1)" },
+      { name: "server.php", data: "<?php" },
+      { name: "LICENSE", data: "MIT" },
+    ]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.html"]);
+    expect(site.report.removedFiles.map((f) => f.path)).toEqual([
+      "app.js",
+      "server.php",
+      "LICENSE",
+    ]);
+    expect(site.report.removedFiles[0]?.reason).toMatch(/JavaScript/);
+  });
+
+  it("sanitizes HTML and CSS and records what changed", async () => {
+    const site = await process([
+      {
+        name: "index.html",
+        data: '<link rel="stylesheet" href="/css/site.css"><p onclick="x()">Hi</p><script src="app.js"></script>',
+      },
+      { name: "css/site.css", data: "body{background:url(/img/bg.png)}" },
+    ]);
+    expect(text(site, "index.html")).not.toMatch(/script|onclick/);
+    expect(text(site, "index.html")).toContain('href="/trip/css/site.css"');
+    expect(text(site, "css/site.css")).toContain("url(/trip/img/bg.png)");
+    expect(site.report.issueCounts).toEqual({
+      "path-rewritten": 2,
+      "event-handler-removed": 1,
+      "script-removed": 1,
+    });
+  });
+
+  it("removes unsafe SVG files and keeps safe ones", async () => {
+    const site = await process([
+      INDEX,
+      { name: "ok.svg", data: '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>' },
+      { name: "bad.svg", data: '<svg onload="alert(1)"></svg>' },
+    ]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.html", "ok.svg"]);
+    expect(site.report.removedFiles).toEqual([
+      { path: "bad.svg", reason: expect.stringMatching(/event handler/) },
+    ]);
+  });
+
+  it("requires index.html at the site root", async () => {
+    await expectZipError(process([{ name: "about.html", data: "x" }]), "NO_INDEX_HTML");
+    await expectZipError(
+      process([
+        { name: "a/index.html", data: "x" },
+        { name: "b.html", data: "x" },
+      ]),
+      "NO_INDEX_HTML",
+    );
+  });
+
+  it("rejects files that are not ZIPs", async () => {
+    await expectZipError(
+      processZip(new TextEncoder().encode("hello"), { slug: "trip" }),
+      "NOT_A_ZIP",
+    );
+  });
+
+  it.each([
+    ["../evil.html"],
+    ["a/../../evil.html"],
+    ["/etc/passwd"],
+    ["C:/evil.html"],
+    ["a\\..\\evil.html"],
+    ["a//b.html"],
+    ["a/./b.html"],
+    ["a\u0000.html"],
+  ])("rejects the unsafe path %j", async (name) => {
+    await expectZipError(process([INDEX, { name, data: "x" }]), "UNSAFE_PATH");
+  });
+
+  it("rejects symlinks", async () => {
+    await expectZipError(
+      process([INDEX, { name: "link.html", data: "/etc/passwd", mode: 0o120777 }]),
+      "SYMLINK",
+    );
+  });
+
+  it("rejects encrypted entries", async () => {
+    await expectZipError(
+      process([INDEX, { name: "a.html", data: "x", encrypted: true }]),
+      "ENCRYPTED",
+    );
+  });
+
+  it("rejects duplicate paths", async () => {
+    await expectZipError(process([INDEX, { name: "index.html", data: "again" }]), "DUPLICATE_PATH");
+  });
+
+  it("enforces the compressed size limit", async () => {
+    const limits = { ...DEFAULT_ZIP_LIMITS, maxCompressedBytes: 100 };
+    await expectZipError(
+      process([INDEX, { name: "a.txt", data: "x".repeat(200), deflate: false }], limits),
+      "ZIP_TOO_LARGE",
+    );
+  });
+
+  it("enforces the file count limit", async () => {
+    const limits = { ...DEFAULT_ZIP_LIMITS, maxFileCount: 2 };
+    const files = [INDEX, { name: "a.txt", data: "a" }, { name: "b.txt", data: "b" }];
+    await expectZipError(process(files, limits), "TOO_MANY_FILES");
+  });
+
+  it("enforces the expanded size limit using declared sizes, before extracting", async () => {
+    await expectZipError(
+      process([INDEX, { name: "big.txt", data: "x", declaredSize: 2 ** 31 }]),
+      "EXPANDED_TOO_LARGE",
+    );
+  });
+
+  it("rejects ZIP bombs by compression ratio", async () => {
+    await expectZipError(
+      process([INDEX, { name: "zeros.txt", data: new Uint8Array(5 * 1024 * 1024) }]),
+      "COMPRESSION_RATIO",
+    );
+  });
+
+  it("does not flag small, highly compressible files", async () => {
+    const site = await process([INDEX, { name: "spaces.txt", data: " ".repeat(100_000) }]);
+    expect(site.files).toHaveLength(2);
+  });
+
+  it("fails when an entry's real size doesn't match its declared size", async () => {
+    await expectZipError(
+      process([INDEX, { name: "lie.txt", data: "x".repeat(1000), declaredSize: 10 }]),
+      "NOT_A_ZIP",
+    );
+  });
+});
