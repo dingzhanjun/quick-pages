@@ -23,11 +23,14 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   const user = await requireUser();
+  const pageLimit = env().MAX_PAGES_PER_USER;
   const rows = await db.query.pages.findMany({
     where: eq(pages.ownerId, user.id),
     orderBy: desc(pages.createdAt),
     with: { deploys: { orderBy: desc(deploys.createdAt), limit: 1 } },
   });
+  const activePages = rows.filter((p) => p.status !== "taken_down").length;
+  const atLimit = !user.isAdmin && activePages >= pageLimit;
   const pagesUrl = env().PAGES_URL;
   const pagesHost = pagesUrl.replace(/^https?:\/\//, "");
 
@@ -44,14 +47,22 @@ async function Dashboard() {
               Review queue
             </Link>
           )}
-          <Link
-            href="/dashboard/new"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
-          >
-            Upload a page
-          </Link>
+          {atLimit ? null : (
+            <Link
+              href="/dashboard/new"
+              className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+            >
+              Upload a page
+            </Link>
+          )}
         </div>
       </div>
+      {!user.isAdmin && (
+        <p className="text-sm text-neutral-500">
+          {activePages} of {pageLimit} pages used.
+          {atLimit && " Delete a page you no longer need to upload a new one."}
+        </p>
+      )}
 
       {rows.length === 0 ? (
         <p className="text-neutral-600 dark:text-neutral-400">

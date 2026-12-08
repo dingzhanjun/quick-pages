@@ -2,6 +2,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { UploadForm } from "@/components/pages/upload-form";
+import { Alert } from "@/components/ui";
+import { checkPageLimit } from "@/lib/quotas";
 import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
@@ -27,7 +29,9 @@ export default function NewPagePage() {
 
 async function Form() {
   await connection();
-  await requireUser();
+  const user = await requireUser();
+  const limitError = await checkPageLimit(user);
+  if (limitError) return <Alert tone="error">{limitError}</Alert>;
   const maxZipMb = Math.round(UPLOAD_LIMITS.maxCompressedBytes / 1024 / 1024);
   return <UploadForm pagesUrl={env().PAGES_URL} maxZipMb={maxZipMb} />;
 }

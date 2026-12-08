@@ -59,7 +59,7 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 5. **Worker** ✅ — slug → KV → R2 streaming, content types, directory → `index.html`, page's own `404.html`, expired / taken-down / not-found pages, CSP headers, password gate, preview route.
 6. **Owner dashboard** ✅ — list pages and statuses, upload / re-upload, preview, view sanitizer report and rejection reasons, rename slug, set password, set lifetime, delete.
 7. **Admin** ✅ — review queue with preview + sanitizer report, approve (flip KV pointer, set expiry, email owner) / reject with reason, reports inbox, takedown (delete KV entry and R2 objects), suspend user.
-8. **Lifecycle & limits** — per-user quotas, upload rate limits, pending-review cap, daily pg-boss cleanup of expired pages and superseded/rejected deploys.
+8. **Lifecycle & limits** ✅ — per-user quotas, upload rate limits, pending-review cap, daily pg-boss cleanup of expired pages and superseded/rejected deploys.
 9. **Deploy** — VPS: Docker Compose (app + Postgres) behind Caddy/nginx with a Cloudflare origin cert; Worker via `wrangler deploy` on custom domain `pages.levrallc.com`; R2 bucket + CORS for direct upload; KV namespace; Resend DNS records; Google OAuth client; Postgres backups.
 
 ## Known limitations

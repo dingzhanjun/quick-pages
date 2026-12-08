@@ -16,6 +16,7 @@ import { env } from "@/lib/env";
 import { lifetimeSchema, pagePasswordSchema, slugSchema } from "@/lib/page-input";
 import { computeExpiresAt, syncLivePage, supersedePendingDeploy } from "@/lib/page-lifecycle";
 import { findOwnedPage, isSlugTaken } from "@/lib/pages";
+import { checkUploadRate } from "@/lib/quotas";
 import {
   deletePrefix,
   getObject,
@@ -31,11 +32,15 @@ export interface ActionState {
 
 /** The page, if it exists and belongs to the signed-in user. Server Actions are public endpoints. */
 async function ownedPage(pageId: string) {
+  return (await ownedPageWithUser(pageId)).page;
+}
+
+async function ownedPageWithUser(pageId: string) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
   const page = await findOwnedPage(pageId, session.user.id);
   if (!page) throw new Error("Page not found");
-  return page;
+  return { page, user: session.user };
 }
 
 export async function setPagePassword(
@@ -103,7 +108,10 @@ export async function requestRename(
   _prev: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const page = await ownedPage(pageId);
+  const { page, user } = await ownedPageWithUser(pageId);
+  // A rename re-processes the page, so it counts as an upload.
+  const rateError = await checkUploadRate(user);
+  if (rateError) return { message: rateError };
   const slug = slugSchema.safeParse(form.get("slug"));
   if (!slug.success) return { message: slug.error.issues[0]?.message };
   if (slug.data === page.slug) return { message: "That is already the page's address." };

@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { newPageSchema, pageDescriptionSchema } from "@/lib/page-input";
 import { supersedePendingDeploy } from "@/lib/page-lifecycle";
 import { findOwnedPage, isSlugConflict, isSlugTaken } from "@/lib/pages";
+import { checkPageLimit, checkUploadRate } from "@/lib/quotas";
 import { isAllowedRequestOrigin } from "@/lib/same-origin";
 import { siteFilesPrefix } from "@/lib/storage";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
@@ -57,14 +58,25 @@ export async function POST(request: Request) {
   if (!looksLikeZip(bytes)) return error("That file is not a ZIP archive.", 400, "file");
   const filename = file.name.slice(0, 255);
 
+  const rateError = await checkUploadRate(session.user);
+  if (rateError) return error(rateError, 429);
+
   const pageId = form.get("pageId");
   return typeof pageId === "string" && pageId
     ? uploadNewVersion(pageId, form, bytes, filename, session.user.id)
-    : createPage(form, bytes, filename, session.user.id);
+    : createPage(form, bytes, filename, session.user);
 }
 
 /** First upload: creates the page (reserving its slug) and its first deploy. */
-async function createPage(form: FormData, bytes: Uint8Array, filename: string, userId: string) {
+async function createPage(
+  form: FormData,
+  bytes: Uint8Array,
+  filename: string,
+  user: { id: string; isAdmin?: boolean | null },
+) {
+  const userId = user.id;
+  const limitError = await checkPageLimit(user);
+  if (limitError) return error(limitError, 403);
   const fields = newPageSchema.safeParse({
     slug: form.get("slug"),
     description: form.get("description"),

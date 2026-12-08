@@ -28,6 +28,9 @@ const schema = z.object({
   PAGE_SIGNING_SECRET: z.string().min(32, "PAGE_SIGNING_SECRET must be at least 32 characters"),
   // Uploaded ZIPs wait here until the processing job picks them up.
   UPLOAD_DIR: z.string().default(join(tmpdir(), "quick-page-uploads")),
+  // Per-user limits (admins are exempt).
+  MAX_PAGES_PER_USER: z.coerce.number().int().positive().default(3),
+  MAX_UPLOADS_PER_HOUR: z.coerce.number().int().positive().default(10),
   TURNSTILE_SITE_KEY: isProductionRuntime
     ? z.string().min(1)
     : z.string().default(TURNSTILE_TEST_SITE_KEY),

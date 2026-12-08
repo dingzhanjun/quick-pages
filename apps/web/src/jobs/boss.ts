@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 
 export const PROCESS_DEPLOY = "process-deploy";
 export const PROCESS_DEPLOY_RETRY_LIMIT = 3;
+export const CLEANUP = "cleanup";
 
 export interface ProcessDeployJob {
   deployId: string;
@@ -24,6 +25,9 @@ export function getBoss(): Promise<PgBoss> {
       retryBackoff: true,
       expireInSeconds: 15 * 60,
     });
+    // Hourly housekeeping (see jobs/cleanup.ts); pg-boss runs a schedule once across instances.
+    await boss.createQueue(CLEANUP, { expireInSeconds: 30 * 60 });
+    await boss.schedule(CLEANUP, "17 * * * *");
     return boss;
   })().catch((error) => {
     globalForBoss.boss = undefined;
