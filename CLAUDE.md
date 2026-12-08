@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **quick-page**: users upload a ZIP of a static, script-free website; an admin approves it; it is published at `pages.levrallc.com/<slug>/`. The app (sign-up, upload, dashboard, admin) runs at `levrallc.com`.
 
-`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. Phases 1–8 (scaffold, ZIP processor, auth, upload pipeline, page serving, owner dashboard, moderation, limits and cleanup) are done; check `PLAN.md` for what comes next.
+`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. All phases are implemented; `DEPLOY.md` is the production runbook; check `PLAN.md` for what comes next.
 
 ## Commands
 
@@ -52,13 +52,13 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 ## Decisions (supersede README.md)
 
 - Public sign-up; verified email required to upload; owners manage only their own pages.
-- Auth: Better Auth with email + password and Google OAuth; email via Resend. Not Auth.js.
+- Auth: Better Auth with email + password and Google OAuth; email via Brevo (transactional API, called with fetch in `src/lib/email.ts`). Not Auth.js.
 - Owner-chosen slugs. The upload form requires a description (10–500 chars; rules in `apps/web/src/lib/page-input.ts`, shared by form and API). Lifetime per page: 24h / 7d / 30d / forever, counted from approval.
 - Optional per-page password, enforced by the Worker.
 - No JavaScript and no external resources on hosted pages — everything must be in the ZIP — except YouTube and Google Maps iframe embeds. Uploaded JS is stripped automatically and the removals are reported.
 - Every upload, re-upload and slug rename needs approval by the single admin (`isAdmin` flag; no role system).
 - Background jobs: pg-boss (Postgres). No Redis.
-- Deploy: Next.js + Postgres via Docker on a VPS behind Cloudflare; Worker via `wrangler deploy`. DNS for `levrallc.com` is on Cloudflare.
+- Deploy: `docker-compose.prod.yml` (postgres, one-shot `migrate`, `app`, `cloudflared`) on a VPS; the image comes from the root `Dockerfile` (Next standalone output, targets `app` and `migrate`). The app is reachable only through the Cloudflare Tunnel, which is what makes trusting `cf-connecting-ip` safe, so never publish the app's port. `next build` needs no secrets (`env.ts` uses placeholders during the build phase); the server validates the real env at startup and refuses to start without production secrets. Worker via `wrangler deploy`. See `DEPLOY.md`.
 
 ## Security invariants (do not regress)
 

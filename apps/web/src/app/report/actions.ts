@@ -28,10 +28,8 @@ const reportSchema = z.object({
 
 export async function submitReport(_prev: ReportState, form: FormData): Promise<ReportState> {
   const requestHeaders = await headers();
-  const ip =
-    requestHeaders.get("cf-connecting-ip") ??
-    requestHeaders.get("x-forwarded-for")?.split(",")[0] ??
-    null;
+  // Set by Cloudflare (see lib/auth.ts on why only this header is trusted).
+  const ip = requestHeaders.get("cf-connecting-ip");
   if (!(await verifyTurnstile(String(form.get("captcha") ?? ""), ip))) {
     return { message: "Please complete the bot check and try again." };
   }

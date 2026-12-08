@@ -1,0 +1,54 @@
+# Production stack for the VPS. Usage (from the repo root on the server):
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# See DEPLOY.md for the one-time setup.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quickpage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: quickpage
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quickpage"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies pending migrations, then exits; the app starts only after it succeeds.
+  migrate:
+    build: { context: ., target: migrate }
+    environment:
+      DATABASE_URL: postgres://quickpage:${POSTGRES_PASSWORD}@postgres:5432/quickpage
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: ., target: app }
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://quickpage:${POSTGRES_PASSWORD}@postgres:5432/quickpage
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Cloudflare Tunnel: the only way in. It connects out to Cloudflare, so the server publishes
+  # no ports and the app can't be reached except through Cloudflare. Public hostnames
+  # (levrallc.com and www.levrallc.com → http://app:3000) are configured on the tunnel in the
+  # Cloudflare dashboard; see DEPLOY.md.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env.production}
+    depends_on: [app]
+
+volumes:
+  postgres-data:
+  uploads:

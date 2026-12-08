@@ -95,6 +95,10 @@ export const auth = betterAuth({
     },
   },
   advanced: {
+    // Behind Cloudflare every request comes from a Cloudflare IP; rate limits must key on the real
+    // visitor. Only Cloudflare's header is trusted (Cloudflare overwrites it). That's safe because
+    // the app is reachable only through the Cloudflare Tunnel (no published ports; see DEPLOY.md).
+    ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     useSecureCookies: false, // the Secure attribute is set below together with __Host-
     defaultCookieAttributes: { secure, httpOnly: true, sameSite: "lax", path: "/" },
     cookies: Object.fromEntries(

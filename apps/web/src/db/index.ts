@@ -1,10 +1,10 @@
 import "server-only";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { env } from "@/lib/env";
 import * as schema from "./schema";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+const url = env().DATABASE_URL;
 
 // Reuse one connection pool across hot reloads in development.
 const globalForDb = globalThis as unknown as { pgClient?: ReturnType<typeof postgres> };

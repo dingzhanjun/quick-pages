@@ -1,6 +1,7 @@
 import "server-only";
-import { Resend } from "resend";
 import { env } from "./env";
+
+const BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
 
 interface Email {
   to: string;
@@ -11,29 +12,47 @@ interface Email {
   action?: { label: string; url: string };
 }
 
-let resend: Resend | undefined;
-
+/** Sends a transactional email through Brevo. Locally (no API key) it is printed to the log. */
 export async function sendEmail(email: Email): Promise<void> {
-  const { RESEND_API_KEY, EMAIL_FROM } = env();
+  const { BREVO_API_KEY, EMAIL_FROM } = env();
   const text = email.action
     ? `${email.text}\n\n${email.action.label}: ${email.action.url}\n`
     : email.text;
 
-  if (!RESEND_API_KEY) {
+  if (!BREVO_API_KEY) {
     console.info(
-      `[email] (not sent: RESEND_API_KEY unset)\nTo: ${email.to}\nSubject: ${email.subject}\n\n${text}`,
+      `[email] (not sent: BREVO_API_KEY unset)\nTo: ${email.to}\nSubject: ${email.subject}\n\n${text}`,
     );
     return;
   }
-  resend ??= new Resend(RESEND_API_KEY);
-  const { error } = await resend.emails.send({
-    from: EMAIL_FROM,
-    to: email.to,
-    subject: email.subject,
-    text,
-    html: renderHtml(email),
+  const response = await fetch(BREVO_SEND_URL, {
+    method: "POST",
+    headers: {
+      "api-key": BREVO_API_KEY,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: parseSender(EMAIL_FROM),
+      to: [{ email: email.to }],
+      subject: email.subject,
+      textContent: text,
+      htmlContent: renderHtml(email),
+    }),
+    signal: AbortSignal.timeout(15_000),
   });
-  if (error) throw new Error(`Failed to send email: ${error.message}`);
+  if (!response.ok) {
+    throw new Error(
+      `Failed to send email: Brevo returned ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/** "Name <address>" or a bare address → Brevo's sender object. */
+export function parseSender(from: string): { name?: string; email: string } {
+  const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
+  if (!match) return { email: from.trim() };
+  return match[1] ? { name: match[1], email: match[2]! } : { email: match[2]! };
 }
 
 function renderHtml(email: Email): string {
