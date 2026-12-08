@@ -1,0 +1,153 @@
+# Test → build images (GHCR) → deploy to the Ubuntu VPS over SSH.
+# One-time setup (secrets, VPS user, .env.production): see DEPLOY.md → "Automatic deploys".
+name: Build and deploy
+
+# Only pushes to main build and deploy. No manual runs, no other branches, no pull requests.
+on:
+  push:
+    branches: [main]
+
+# Never run two deploys at once; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/quick-pages
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push app image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: app
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-app:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-app:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build and push migrate image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-migrate:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-migrate:latest
+          cache-from: type=gha
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docker-compose.prod.yml
+          sparse-checkout-cone-mode: false
+
+      # ssh-action runs a script on the server but can't copy files, so the compose file and the
+      # settings travel base64-encoded in environment variables (the settings value is masked).
+      - name: Prepare files for the server
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: |
+          compose_b64=$(base64 -w0 docker-compose.prod.yml)
+          env_b64=""
+          if [ -n "$ENV_PRODUCTION" ]; then
+            env_b64=$(printf '%s\n' "$ENV_PRODUCTION" | base64 -w0)
+            echo "::add-mask::$env_b64"
+          fi
+          {
+            echo "COMPOSE_B64=$compose_b64"
+            echo "ENV_B64=$env_b64"
+          } >> "$GITHUB_ENV"
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          # Folder on the VPS, relative to the deploy user's home.
+          APP_DIR: ${{ vars.VPS_APP_DIR || 'quick-pages' }}
+          IMAGE_TAG: ${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          # Short-lived workflow token; used once to pull, then logged out.
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          # Pinned host key fingerprint (SHA256:…): refuses to connect to any other machine.
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          command_timeout: 20m
+          envs: APP_DIR,IMAGE_PREFIX,IMAGE_TAG,GHCR_USER,GHCR_TOKEN,COMPOSE_B64,ENV_B64
+          script: |
+            set -euo pipefail
+            mkdir -p "$APP_DIR" && chmod 700 "$APP_DIR" && cd "$APP_DIR"
+
+            echo "$COMPOSE_B64" | base64 -d > docker-compose.prod.yml
+            if [ -n "$ENV_B64" ]; then
+              (umask 077 && echo "$ENV_B64" | base64 -d > .env.production)
+            fi
+            test -f .env.production || { echo "$PWD/.env.production is missing (see DEPLOY.md)"; exit 1; }
+
+            export IMAGE_TAG IMAGE_PREFIX
+            compose() { docker compose -f docker-compose.prod.yml --env-file .env.production "$@"; }
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+            pull_status=0
+            compose pull migrate app || pull_status=$?
+            docker logout ghcr.io >/dev/null
+            [ "$pull_status" -eq 0 ] || exit "$pull_status"
+
+            # migrate runs to completion before the new app container starts (depends_on in compose).
+            compose up -d --remove-orphans
+
+            status=starting
+            for _ in $(seq 36); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q app)" 2>/dev/null || echo starting)
+              [ "$status" = healthy ] && break
+              sleep 5
+            done
+            if [ "$status" != healthy ]; then
+              echo "app did not become healthy (status: $status)"
+              compose logs --tail 100 migrate app
+              exit 1
+            fi
+            docker image prune -f --filter "until=168h" >/dev/null
+            echo "Deployed $IMAGE_TAG"

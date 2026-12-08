@@ -1,5 +1,7 @@
-# Production stack for the VPS. Usage (from the repo root on the server):
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Production stack for the VPS. Normally deployed by .github/workflows/deploy.yml, which copies this
+# file to the server and runs it with prebuilt images from GHCR (IMAGE_TAG = commit SHA):
+#   IMAGE_TAG=<sha> docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+# From a full checkout you can also build locally instead: add --build.
 # See DEPLOY.md for the one-time setup.
 services:
   postgres:
@@ -19,6 +21,7 @@ services:
 
   # Applies pending migrations, then exits; the app starts only after it succeeds.
   migrate:
+    image: ${IMAGE_PREFIX:-ghcr.io/dingzhanjun/quick-pages}-migrate:${IMAGE_TAG:-latest}
     build: { context: ., target: migrate }
     environment:
       DATABASE_URL: postgres://quickpage:${POSTGRES_PASSWORD}@postgres:5432/quickpage
@@ -27,6 +30,7 @@ services:
     restart: "no"
 
   app:
+    image: ${IMAGE_PREFIX:-ghcr.io/dingzhanjun/quick-pages}-app:${IMAGE_TAG:-latest}
     build: { context: ., target: app }
     restart: unless-stopped
     env_file: .env.production
