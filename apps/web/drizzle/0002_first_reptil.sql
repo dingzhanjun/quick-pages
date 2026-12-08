@@ -1,0 +1,1 @@
+ALTER TABLE "deploys" ADD COLUMN "failure_reason" text;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DESCRIPTION_MAX_LENGTH, pageDescriptionSchema } from "./page-input";
+import {
+  DESCRIPTION_MAX_LENGTH,
+  newPageSchema,
+  pageDescriptionSchema,
+  slugSchema,
+} from "./page-input";
 
 describe("pageDescriptionSchema", () => {
   it("accepts and trims a normal description", () => {
@@ -15,5 +20,55 @@ describe("pageDescriptionSchema", () => {
   it("rejects descriptions over the maximum length", () => {
     const long = "a".repeat(DESCRIPTION_MAX_LENGTH + 1);
     expect(pageDescriptionSchema.safeParse(long).success).toBe(false);
+  });
+});
+
+describe("slugSchema", () => {
+  it.each([
+    ["travel-to-japan", "travel-to-japan"],
+    ["  Travel-To-Japan ", "travel-to-japan"],
+    ["abc", "abc"],
+    ["2026-trip", "2026-trip"],
+  ])("accepts %j as %j", (input, expected) => {
+    expect(slugSchema.parse(input)).toBe(expected);
+  });
+
+  it.each([
+    "ab",
+    "a".repeat(61),
+    "-trip",
+    "trip-",
+    "my--trip",
+    "my_trip",
+    "my trip",
+    "trip/x",
+    "../x",
+    "_preview",
+    "tríp",
+    "admin",
+    "www",
+    "login",
+  ])("rejects %j", (input) => {
+    expect(slugSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("newPageSchema", () => {
+  const valid = {
+    slug: "travel-to-japan",
+    description: "Two weeks in Japan in spring.",
+    lifetime: "30d",
+  };
+
+  it("accepts a complete form", () => {
+    expect(newPageSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it.each(["1y", "", null])("rejects the lifetime %j", (lifetime) => {
+    expect(newPageSchema.safeParse({ ...valid, lifetime }).success).toBe(false);
+  });
+
+  it("requires a description", () => {
+    expect(newPageSchema.safeParse({ ...valid, description: null }).success).toBe(false);
   });
 });

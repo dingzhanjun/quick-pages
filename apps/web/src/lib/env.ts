@@ -1,4 +1,6 @@
 import "server-only";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
 
 const isProductionRuntime =
@@ -17,6 +19,13 @@ const schema = z.object({
   // Without a key, emails are printed to the server log (development only).
   RESEND_API_KEY: isProductionRuntime ? z.string().min(1) : z.string().optional(),
   EMAIL_FROM: z.string().default("quick-page <no-reply@levrallc.com>"),
+  // Public origin of published pages (apps/worker): https://pages.levrallc.com in production.
+  PAGES_URL: z.url().default("http://localhost:8787"),
+  // apps/worker's internal storage API; the secret must match the Worker's INTERNAL_API_SECRET.
+  WORKER_URL: z.url().default("http://localhost:8787"),
+  INTERNAL_API_SECRET: z.string().min(32, "INTERNAL_API_SECRET must be at least 32 characters"),
+  // Uploaded ZIPs wait here until the processing job picks them up.
+  UPLOAD_DIR: z.string().default(join(tmpdir(), "quick-page-uploads")),
   TURNSTILE_SITE_KEY: isProductionRuntime
     ? z.string().min(1)
     : z.string().default(TURNSTILE_TEST_SITE_KEY),

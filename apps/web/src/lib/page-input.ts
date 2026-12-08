@@ -9,3 +9,89 @@ export const pageDescriptionSchema = z
   .trim()
   .min(DESCRIPTION_MIN_LENGTH, `Description must be at least ${DESCRIPTION_MIN_LENGTH} characters`)
   .max(DESCRIPTION_MAX_LENGTH, `Description must be at most ${DESCRIPTION_MAX_LENGTH} characters`);
+
+export const SLUG_MIN_LENGTH = 3;
+export const SLUG_MAX_LENGTH = 60;
+
+/** Slugs that would be confusing or misleading as page addresses. */
+export const RESERVED_SLUGS = new Set([
+  "about",
+  "abuse",
+  "account",
+  "admin",
+  "api",
+  "app",
+  "assets",
+  "billing",
+  "blog",
+  "contact",
+  "css",
+  "dashboard",
+  "docs",
+  "help",
+  "home",
+  "images",
+  "img",
+  "index",
+  "js",
+  "legal",
+  "levra",
+  "levrallc",
+  "login",
+  "logout",
+  "news",
+  "official",
+  "pages",
+  "password",
+  "privacy",
+  "quick-page",
+  "quickpage",
+  "report",
+  "security",
+  "settings",
+  "signin",
+  "signup",
+  "static",
+  "status",
+  "support",
+  "terms",
+  "verify",
+  "www",
+]);
+
+/** The page address part in pages.levrallc.com/<slug>/. */
+export const slugSchema = z
+  .string({ error: "Choose an address for your page" })
+  .trim()
+  .toLowerCase()
+  .min(SLUG_MIN_LENGTH, `The address must be at least ${SLUG_MIN_LENGTH} characters`)
+  .max(SLUG_MAX_LENGTH, `The address must be at most ${SLUG_MAX_LENGTH} characters`)
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "Use lowercase letters, numbers and single hyphens (e.g. travel-to-japan)",
+  )
+  .refine(
+    (slug) => !RESERVED_SLUGS.has(slug),
+    "That address is reserved. Please choose another one",
+  );
+
+export const PAGE_LIFETIMES = ["24h", "7d", "30d", "forever"] as const;
+export type PageLifetime = (typeof PAGE_LIFETIMES)[number];
+
+export const LIFETIME_LABELS: Record<PageLifetime, string> = {
+  "24h": "24 hours",
+  "7d": "7 days",
+  "30d": "30 days",
+  forever: "Until I delete it",
+};
+
+export const lifetimeSchema = z.enum(PAGE_LIFETIMES, {
+  error: "Choose how long the page stays online",
+});
+
+/** Text fields of the upload form (the ZIP file is validated separately). */
+export const newPageSchema = z.object({
+  slug: slugSchema,
+  description: pageDescriptionSchema,
+  lifetime: lifetimeSchema,
+});

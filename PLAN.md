@@ -4,28 +4,29 @@ Upload a ZIP of a static, script-free website → admin approves → it is publi
 
 ## Decisions
 
-| Topic              | Decision                                                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Users              | Public sign-up; verified email required to upload; owners manage only their own pages                                      |
-| Auth               | Email + password (verification, reset) and Google OAuth — Better Auth; emails via Resend; Turnstile on sign-up             |
-| App URL            | `levrallc.com` (`www` → apex redirect) — Next.js in Docker on a VPS, proxied by Cloudflare                                 |
-| Page URL           | `pages.levrallc.com/<slug>/` — owner-chosen slug, served by a Cloudflare Worker                                            |
-| Content            | Static only. **No JavaScript.** Uploaded JS is stripped automatically and the removals are shown to the reviewer and owner |
-| External resources | None — every image/CSS/font must be in the ZIP. Exception: YouTube and Google Maps `<iframe>` embeds                       |
-| Approval           | Every upload, re-upload and slug rename needs approval. Single admin (the owner of the service)                            |
-| Access             | Public, with optional per-page password                                                                                    |
-| Lifetime           | Owner picks per page: 24h / 7d / 30d / until deleted; clock starts at approval                                             |
-| Limits             | Start with 3 pages, 100 MB per page per user (configurable); cap on pages pending review per user                          |
+| Topic              | Decision                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Users              | Public sign-up; verified email required to upload; owners manage only their own pages                                                |
+| Auth               | Email + password (verification, reset) and Google OAuth — Better Auth; emails via Resend; Turnstile on sign-up                       |
+| App URL            | `levrallc.com` (`www` → apex redirect) — Next.js in Docker on a VPS, proxied by Cloudflare                                           |
+| Page URL           | `pages.levrallc.com/<slug>/` — owner-chosen slug, served by a Cloudflare Worker                                                      |
+| Content            | Static only. **No JavaScript.** Uploaded JS is stripped automatically and the removals are shown to the reviewer and owner           |
+| External resources | None — every image/CSS/font must be in the ZIP. Exception: YouTube and Google Maps `<iframe>` embeds                                 |
+| Approval           | Every upload, re-upload and slug rename needs approval. Single admin (the owner of the service)                                      |
+| Access             | Public, with optional per-page password                                                                                              |
+| Lifetime           | Owner picks per page: 24h / 7d / 30d / until deleted; clock starts at approval                                                       |
+| Limits             | ZIP uploads up to 50 MB; 3 pages per user and 100 MB unzipped per page to start (configurable); cap on pages pending review per user |
 
 ## Architecture
 
 ```
 levrallc.com (VPS, Docker)              pages.levrallc.com (Cloudflare Worker)
-  Next.js: UI, API, auth, admin             reads KV: slug → {deployId, expiresAt, pwHash, pwVersion}
-  pg-boss jobs: ZIP processing, cleanup     streams files from R2: sites/<slug>/<deployId>/…
+  Next.js: UI, API, auth, admin             reads KV: slug → {pageId, deployId, expiresAt, pw…}
+  pg-boss jobs: ZIP processing, cleanup     streams files from R2: sites/<pageId>/<deployId>/…
   Postgres: users, pages, deploys           strict CSP on every response
         │                                          ▲
-        └── writes R2 objects + KV entries ────────┘   (KV only ever points at approved deploys)
+        └── writes R2 objects + KV entries ────────┘   via the Worker's internal API (shared secret);
+                                                      KV only ever points at approved deploys
 ```
 
 Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Worker), `packages/zip` (ZIP validation + sanitizing, pure and heavily tested).
@@ -54,7 +55,7 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 1. **Scaffold** — pnpm monorepo, TypeScript, ESLint/Prettier, Vitest; docker-compose with Postgres; Drizzle migrations; `wrangler dev` with local R2 + KV. Update CLAUDE.md with real commands.
 2. **`packages/zip`** (test-first) — entry inspection, limits, root detection, extraction, HTML/CSS/SVG sanitizer, path rewriting, sanitizer report. Malicious-ZIP fixtures.
 3. **Auth** — Better Auth (email/password, verification, reset, Google), Resend, Turnstile, `__Host-` cookies, Origin/CSRF middleware, admin flag.
-4. **Upload pipeline** — upload form with a **required description** (10–500 chars, `src/lib/page-input.ts`, validated in the form and the API; shown to the reviewer), slug picker (`a-z0-9-`, 3–60 chars, unique, reserved names like `_preview`), presigned direct PUT to R2 (avoids Cloudflare's 100 MB proxy limit), pg-boss job: download → process → write `sites/<slug>/<deployId>/` → `pending_review` → email admin.
+4. **Upload pipeline** ✅ — upload form with a **required description** (10–500 chars, `src/lib/page-input.ts`, validated in the form and the API; shown to the reviewer), slug picker (`a-z0-9-`, 3–60 chars, unique, reserved names), lifetime choice. The ZIP (max 50 MB) is uploaded **through the app** rather than presigned to R2 (simpler, no R2 credentials or bucket CORS; stays under Cloudflare's 100 MB proxy limit). Revisit direct-to-R2 uploads if paid plans with bigger pages are added. pg-boss job: process → write files via the Worker's internal API to `sites/<pageId>/<deployId>/` (keyed by page id so slug renames don't move files) and archive the original ZIP at `uploads/<pageId>/<deployId>.zip` → `pending_review` → email admins.
 5. **Worker** — slug → KV → R2 streaming, content types, directory → `index.html`, page's own `404.html`, expired / taken-down / not-found pages, CSP headers, password gate, preview route.
 6. **Owner dashboard** — list pages and statuses, upload / re-upload, preview, view sanitizer report and rejection reasons, rename slug, set password, set lifetime, delete.
 7. **Admin** — review queue with preview + sanitizer report, approve (flip KV pointer, set expiry, email owner) / reject with reason, reports inbox, takedown (delete KV entry and R2 objects), suspend user.

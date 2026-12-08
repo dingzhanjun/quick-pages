@@ -15,9 +15,11 @@
     "admin:grant": "node scripts/grant-admin.mjs"
   },
   "dependencies": {
+    "@quick-page/zip": "workspace:*",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
+    "pg-boss": "^12.41.0",
     "postgres": "^3.4.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",

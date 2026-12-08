@@ -25,5 +25,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/dashboard/:path*", "/admin/:path*"],
+  // /api/uploads is excluded: the proxy buffers request bodies and silently truncates them at
+  // 10 MB. That route runs the same origin check itself.
+  matcher: ["/api/((?!uploads$).*)", "/dashboard/:path*", "/admin/:path*"],
 };

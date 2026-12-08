@@ -62,7 +62,11 @@ export const pages = pgTable(
   (t) => [uniqueIndex("pages_slug_idx").on(t.slug), index("pages_owner_idx").on(t.ownerId)],
 );
 
-/** One uploaded ZIP for a page. Files live in R2 under `storagePrefix`. */
+/**
+ * One uploaded ZIP for a page. Files live in R2 under `storagePrefix` (`sites/<pageId>/<deployId>/`,
+ * keyed by page id so slug renames don't move files); the original ZIP is kept at
+ * `uploads/<pageId>/<deployId>.zip`.
+ */
 export const deploys = pgTable(
   "deploys",
   {
@@ -77,6 +81,8 @@ export const deploys = pgTable(
     // What the sanitizer removed or rewrote; shown to the owner and the reviewer.
     sanitizerReport: jsonb(),
     status: deployStatus().notNull().default("uploading"),
+    // Why processing failed; safe to show to the owner.
+    failureReason: text(),
     reviewNote: text(),
     reviewedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
