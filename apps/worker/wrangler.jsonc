@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "quick-page-pages",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // Production route; ignored by `wrangler dev`.
+  "routes": [{ "pattern": "pages.levrallc.com", "custom_domain": true }],
+  // Extracted, approved page files: sites/<slug>/<deployId>/...
+  "r2_buckets": [{ "binding": "SITES", "bucket_name": "quick-page-sites" }],
+  // slug -> { deployId, expiresAt, password info }. Written only by apps/web on approval.
+  "kv_namespaces": [{ "binding": "PAGES" }],
+}
