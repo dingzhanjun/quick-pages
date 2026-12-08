@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { deploys, pages } from "@/db/schema";
 import { env } from "@/lib/env";
 import { LIFETIME_LABELS } from "@/lib/page-input";
+import { describeStatus } from "@/lib/page-status";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Dashboard · quick-page" };
@@ -59,13 +60,16 @@ async function Dashboard() {
       ) : (
         <ul className="flex flex-col divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
           {rows.map((page) => {
-            const status = describeStatus(page.status, page.deploys[0]);
+            const status = describeStatus(page, page.deploys[0]);
             return (
               <li key={page.id} className="flex flex-col gap-1 px-4 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-medium">
+                  <Link
+                    href={`/dashboard/pages/${page.id}`}
+                    className="font-medium underline-offset-2 hover:underline"
+                  >
                     {pagesHost}/{page.slug}/
-                  </span>
+                  </Link>
                   <span
                     className={`text-sm ${status.tone === "error" ? "text-red-600 dark:text-red-400" : "text-neutral-500"}`}
                   >
@@ -93,28 +97,4 @@ async function Dashboard() {
       </div>
     </>
   );
-}
-
-type Deploy = typeof deploys.$inferSelect;
-
-function describeStatus(
-  pageStatus: (typeof pages.$inferSelect)["status"],
-  latest: Deploy | undefined,
-): { label: string; detail?: string | null; tone?: "error" } {
-  if (pageStatus === "taken_down") return { label: "Removed", tone: "error" };
-  if (pageStatus === "expired") return { label: "Expired" };
-  const live = pageStatus === "live";
-  switch (latest?.status) {
-    case "processing":
-    case "uploading":
-      return { label: live ? "Live · processing update" : "Processing upload…" };
-    case "pending_review":
-      return { label: live ? "Live · update waiting for approval" : "Waiting for approval" };
-    case "failed":
-      return { label: "Upload failed", detail: latest.failureReason, tone: "error" };
-    case "rejected":
-      return { label: "Not approved", detail: latest.reviewNote, tone: "error" };
-    default:
-      return { label: live ? "Live" : "Pending" };
-  }
 }

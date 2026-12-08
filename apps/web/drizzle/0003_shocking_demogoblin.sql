@@ -1,0 +1,1 @@
+ALTER TABLE "deploys" ADD COLUMN "slug" text NOT NULL;

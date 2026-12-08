@@ -1,13 +1,14 @@
 import "server-only";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { processZip, ZipError } from "@quick-page/zip";
 import { db } from "@/db";
 import { deploys, user } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
-import { deletePrefix, originalZipKey, putObject } from "@/lib/storage";
+import { deleteDeployFiles } from "@/lib/page-lifecycle";
+import { originalZipKey, putObject } from "@/lib/storage";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
 const UPLOAD_CONCURRENCY = 8;
@@ -27,7 +28,6 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
     with: { page: true },
   });
   if (!row || row.status !== "processing") return; // already handled (or deleted)
-  const { page } = row;
   const zipPath = uploadPath(deployId);
 
   try {
@@ -44,7 +44,7 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
 
     let site;
     try {
-      site = await processZip(zip, { slug: page.slug, limits: UPLOAD_LIMITS });
+      site = await processZip(zip, { slug: row.slug, limits: UPLOAD_LIMITS });
     } catch (error) {
       if (!(error instanceof ZipError)) throw error;
       await markFailed(deployId, error.message);
@@ -52,12 +52,12 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
       return;
     }
 
-    await putObject(originalZipKey(page.id, deployId), zip, "application/zip");
+    await putObject(originalZipKey(row.pageId, deployId), zip, "application/zip");
     await forEachConcurrently(site.files, UPLOAD_CONCURRENCY, (file) =>
       putObject(`${row.storagePrefix}${file.path}`, file.body, file.contentType),
     );
 
-    await db
+    const updated = await db
       .update(deploys)
       .set({
         status: "pending_review",
@@ -65,9 +65,15 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
         totalSize: site.totalSize,
         sanitizerReport: site.report,
       })
-      .where(eq(deploys.id, deployId));
+      .where(and(eq(deploys.id, deployId), eq(deploys.status, "processing")))
+      .returning({ id: deploys.id });
     await rm(zipPath, { force: true });
-    await notifyAdmins(page.slug, page.description);
+    if (updated.length === 0) {
+      // Replaced by a newer upload (or the page was deleted) while we were working.
+      await deleteDeployFiles(row);
+      return;
+    }
+    await notifyAdmins(row.slug, row.page.description);
   } catch (error) {
     if (!isLastAttempt) throw error;
     console.error(`[jobs] deploy ${deployId} failed permanently`, error);
@@ -75,7 +81,7 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
       deployId,
       "Something went wrong while publishing your files. Please try uploading again.",
     );
-    await deletePrefix(row.storagePrefix).catch(() => {});
+    await deleteDeployFiles(row);
     await rm(zipPath, { force: true });
   }
 }

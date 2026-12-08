@@ -7,7 +7,8 @@ import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
 
 const PREVIEW_TTL_MS = 60 * 60 * 1000;
-const PREVIEWABLE = new Set(["pending_review", "approved", "rejected", "superseded"]);
+// Superseded deploys have had their files deleted.
+const PREVIEWABLE = new Set(["pending_review", "approved", "rejected"]);
 
 /**
  * Sends the page owner (or an admin) to a signed preview of a deploy on pages.levrallc.com.

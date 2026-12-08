@@ -95,3 +95,12 @@ export const newPageSchema = z.object({
   description: pageDescriptionSchema,
   lifetime: lifetimeSchema,
 });
+
+export const PAGE_PASSWORD_MIN_LENGTH = 6;
+export const PAGE_PASSWORD_MAX_LENGTH = 128;
+
+/** Password visitors must enter to view a protected page. */
+export const pagePasswordSchema = z
+  .string({ error: "Enter a password" })
+  .min(PAGE_PASSWORD_MIN_LENGTH, `Use at least ${PAGE_PASSWORD_MIN_LENGTH} characters`)
+  .max(PAGE_PASSWORD_MAX_LENGTH, `Use at most ${PAGE_PASSWORD_MAX_LENGTH} characters`);

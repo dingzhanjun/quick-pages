@@ -35,7 +35,7 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 
 - Auth tables managed by Better Auth (`user` gets an `isAdmin` flag).
 - `pages`: id, owner_id, slug (unique), description (required), live_deploy_id, pending_deploy_id, password_hash, password_version, lifetime, expires_at, status (`pending` / `live` / `expired` / `taken_down`), created_at.
-- `deploys`: id, page_id, original_filename, storage_prefix, file_count, total_size, sanitizer_report (JSON: what was removed/rewritten), status (`uploading` / `processing` / `failed` / `pending_review` / `approved` / `rejected` / `superseded`), review_note, reviewed_at, created_at.
+- `deploys`: id, page_id, slug (the address it was built for; differs from the page's while a rename is pending), original_filename, storage_prefix, file_count, total_size, sanitizer_report (JSON: what was removed/rewritten), status (`uploading` / `processing` / `failed` / `pending_review` / `approved` / `rejected` / `superseded`), review_note, reviewed_at, created_at.
 - `reports`: id, page_id, reason, reporter_email, created_at.
 
 ## Security model
@@ -57,7 +57,7 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 3. **Auth** — Better Auth (email/password, verification, reset, Google), Resend, Turnstile, `__Host-` cookies, Origin/CSRF middleware, admin flag.
 4. **Upload pipeline** ✅ — upload form with a **required description** (10–500 chars, `src/lib/page-input.ts`, validated in the form and the API; shown to the reviewer), slug picker (`a-z0-9-`, 3–60 chars, unique, reserved names), lifetime choice. The ZIP (max 50 MB) is uploaded **through the app** rather than presigned to R2 (simpler, no R2 credentials or bucket CORS; stays under Cloudflare's 100 MB proxy limit). Revisit direct-to-R2 uploads if paid plans with bigger pages are added. pg-boss job: process → write files via the Worker's internal API to `sites/<pageId>/<deployId>/` (keyed by page id so slug renames don't move files) and archive the original ZIP at `uploads/<pageId>/<deployId>.zip` → `pending_review` → email admins.
 5. **Worker** ✅ — slug → KV → R2 streaming, content types, directory → `index.html`, page's own `404.html`, expired / taken-down / not-found pages, CSP headers, password gate, preview route.
-6. **Owner dashboard** — list pages and statuses, upload / re-upload, preview, view sanitizer report and rejection reasons, rename slug, set password, set lifetime, delete.
+6. **Owner dashboard** ✅ — list pages and statuses, upload / re-upload, preview, view sanitizer report and rejection reasons, rename slug, set password, set lifetime, delete.
 7. **Admin** — review queue with preview + sanitizer report, approve (flip KV pointer, set expiry, email owner) / reject with reason, reports inbox, takedown (delete KV entry and R2 objects), suspend user.
 8. **Lifecycle & limits** — per-user quotas, upload rate limits, pending-review cap, daily pg-boss cleanup of expired pages and superseded/rejected deploys.
 9. **Deploy** — VPS: Docker Compose (app + Postgres) behind Caddy/nginx with a Cloudflare origin cert; Worker via `wrangler deploy` on custom domain `pages.levrallc.com`; R2 bucket + CORS for direct upload; KV namespace; Resend DNS records; Google OAuth client; Postgres backups.

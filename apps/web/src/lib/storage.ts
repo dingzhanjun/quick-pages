@@ -53,3 +53,12 @@ export async function publishPage(slug: string, entry: PageEntry): Promise<void>
 export async function unpublishPage(slug: string): Promise<void> {
   await call(`pages/${encodeURIComponent(slug)}`, { method: "DELETE" });
 }
+
+export async function getObject(key: string): Promise<Uint8Array> {
+  const response = await call(`objects/${encodeURIComponent(key)}`, { method: "GET" });
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function deleteObject(key: string): Promise<void> {
+  await call(`objects/${encodeURIComponent(key)}`, { method: "DELETE" });
+}

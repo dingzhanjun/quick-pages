@@ -5,6 +5,8 @@ import type { PageEntry } from "@quick-page/page-access";
  * else gets the same 404 as a missing page so the API isn't advertised.
  *
  *   PUT    /_internal/objects/<key>            body = file bytes, Content-Type = file type
+ *   GET    /_internal/objects/<key>            the object's bytes (e.g. an original ZIP to reprocess)
+ *   DELETE /_internal/objects/<key>            deletes one object
  *   DELETE /_internal/objects?prefix=<prefix>  deletes every object under the prefix
  *   PUT    /_internal/pages/<slug>              body = PageEntry JSON; publishes the slug
  *   DELETE /_internal/pages/<slug>              unpublishes the slug
@@ -25,12 +27,23 @@ export async function handleInternal(request: Request, env: InternalEnv): Promis
   const url = new URL(request.url);
   const path = url.pathname.slice(INTERNAL_PREFIX.length);
 
-  if (path.startsWith("objects/") && request.method === "PUT") {
+  if (path.startsWith("objects/")) {
     const key = decodeURIComponent(path.slice("objects/".length));
     if (!isAllowedKey(key)) return json({ error: "invalid key" }, 400);
-    const contentType = request.headers.get("content-type") ?? "application/octet-stream";
-    await env.SITES.put(key, await request.arrayBuffer(), { httpMetadata: { contentType } });
-    return json({ ok: true });
+    if (request.method === "PUT") {
+      const contentType = request.headers.get("content-type") ?? "application/octet-stream";
+      await env.SITES.put(key, await request.arrayBuffer(), { httpMetadata: { contentType } });
+      return json({ ok: true });
+    }
+    if (request.method === "GET") {
+      const object = await env.SITES.get(key);
+      if (!object) return json({ error: "not found" }, 404);
+      return new Response(object.body, { headers: { "Content-Type": "application/octet-stream" } });
+    }
+    if (request.method === "DELETE") {
+      await env.SITES.delete(key);
+      return json({ ok: true });
+    }
   }
 
   if (path === "objects" && request.method === "DELETE") {

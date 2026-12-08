@@ -30,6 +30,18 @@ describe("handleInternal: objects", () => {
     expect(objects.get("sites/p1/d1/css/a b.css")?.contentType).toBe("text/css");
   });
 
+  it("reads back and deletes single objects", async () => {
+    const { call, objects } = setup();
+    await call("/_internal/objects/uploads/p1/d1.zip", { method: "PUT", body: "PK-zip" });
+    const read = await call("/_internal/objects/uploads/p1/d1.zip", { method: "GET" });
+    expect(await read?.text()).toBe("PK-zip");
+    expect((await call("/_internal/objects/uploads/p1/nope.zip", { method: "GET" }))?.status).toBe(
+      404,
+    );
+    await call("/_internal/objects/uploads/p1/d1.zip", { method: "DELETE" });
+    expect(objects.size).toBe(0);
+  });
+
   it.each([
     ["missing", null],
     ["wrong", "Bearer nope"],

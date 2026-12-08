@@ -74,6 +74,9 @@ export const deploys = pgTable(
     pageId: uuid()
       .notNull()
       .references(() => pages.id, { onDelete: "cascade" }),
+    // The address these files were built for (rewritten paths contain it). Differs from
+    // pages.slug while a rename waits for approval; approving the deploy applies the rename.
+    slug: text().notNull(),
     originalFilename: text().notNull(),
     storagePrefix: text().notNull(),
     fileCount: integer(),
