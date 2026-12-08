@@ -6,12 +6,20 @@ import {
   type PageEntry,
 } from "@quick-page/page-access";
 import { PASSWORD_PAGE_POLICY, withSecurityHeaders } from "./headers";
-import { messagePage, passwordPage } from "./html";
+import { escapeHtml, messagePage, passwordPage } from "./html";
 
 export interface ServeEnv {
   SITES: R2Bucket;
   PAGES: KVNamespace;
   PAGE_SIGNING_SECRET?: string;
+  /** The app's origin; hosted pages get a "Report page" link pointing there. */
+  APP_URL?: string;
+}
+
+interface ServeOptions {
+  privateCache: boolean;
+  /** HTML appended to live pages' <body>; null for previews. */
+  reportLink: string | null;
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -43,6 +51,7 @@ export async function serve(request: Request, env: ServeEnv): Promise<Response> 
   if (preview)
     return serveFile(request, env, preview.pageId, preview.deployId, slug, rest, {
       privateCache: true,
+      reportLink: null,
     });
 
   const entry = await env.PAGES.get<PageEntry>(slug, "json");
@@ -64,6 +73,7 @@ export async function serve(request: Request, env: ServeEnv): Promise<Response> 
   }
   return serveFile(request, env, entry.pageId, entry.deployId, slug, rest, {
     privateCache: Boolean(entry.password),
+    reportLink: env.APP_URL ? reportLinkHtml(env.APP_URL, slug) : null,
   });
 }
 
@@ -74,7 +84,7 @@ async function serveFile(
   deployId: string,
   slug: string,
   rest: string,
-  { privateCache }: { privateCache: boolean },
+  options: ServeOptions,
 ): Promise<Response> {
   const path = sitePath(rest);
   if (path === null) return notFound();
@@ -101,17 +111,17 @@ async function serveFile(
       return redirect(`/${slug}/${rest}/`, 301);
     }
     const custom = await env.SITES.get(`${prefix}404.html`);
-    if (custom) return fileResponse(request, custom, 404, privateCache);
+    if (custom) return fileResponse(request, custom, 404, options);
     return notFound();
   }
-  return fileResponse(request, object, 200, privateCache);
+  return fileResponse(request, object, 200, options);
 }
 
 function fileResponse(
   request: Request,
   object: R2Object | R2ObjectBody,
   status: number,
-  privateCache: boolean,
+  { privateCache, reportLink }: ServeOptions,
 ): Response {
   const headers = withSecurityHeaders();
   object.writeHttpMetadata(headers);
@@ -137,10 +147,35 @@ function fileResponse(
   } else {
     headers.set("Content-Length", String(object.size));
   }
-  return new Response(request.method === "HEAD" ? null : object.body, {
-    status: responseStatus,
-    headers,
-  });
+  if (request.method === "HEAD") return new Response(null, { status: responseStatus, headers });
+
+  if (isHtml && reportLink && responseStatus !== 206 && typeof HTMLRewriter !== "undefined") {
+    headers.delete("Content-Length"); // the body grows by the appended link
+    const response = new Response(object.body, { status: responseStatus, headers });
+    return new HTMLRewriter()
+      .on("body", { element: (body) => void body.append(reportLink, { html: true }) })
+      .transform(response);
+  }
+  return new Response(object.body, { status: responseStatus, headers });
+}
+
+/** Small fixed link on every live page so visitors can report abuse. Our markup, not the owner's. */
+export function reportLinkHtml(appUrl: string, slug: string): string {
+  const href = `${appUrl.replace(/\/$/, "")}/report?page=${encodeURIComponent(slug)}`;
+  const style = [
+    "position:fixed",
+    "right:8px",
+    "bottom:8px",
+    "z-index:2147483647",
+    "font:12px/1.4 system-ui,sans-serif",
+    "color:#444",
+    "background:rgba(255,255,255,.92)",
+    "border:1px solid #ccc",
+    "border-radius:4px",
+    "padding:3px 8px",
+    "text-decoration:none",
+  ].join(";");
+  return `<a href="${escapeHtml(href)}" style="${style}" rel="nofollow noopener" target="_blank">Report page</a>`;
 }
 
 /**

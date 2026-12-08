@@ -1,6 +1,6 @@
 import { hashPagePassword, signPreviewGrant, type PageEntry } from "@quick-page/page-access";
 import { beforeEach, describe, expect, it } from "vitest";
-import { serve, sitePath } from "./serve";
+import { reportLinkHtml, serve, sitePath } from "./serve";
 import { fakeKV, fakeR2 } from "./testing/fakes";
 
 const SECRET = "k".repeat(40);
@@ -219,5 +219,13 @@ describe("sitePath", () => {
 
   it.each(["..", "a/../b", "a//b", "%2e%2e", "a%2fb", "%zz"])("rejects %j", (rest) => {
     expect(sitePath(rest)).toBeNull();
+  });
+});
+
+describe("reportLinkHtml", () => {
+  it("links to the app's report form for the page", () => {
+    const html = reportLinkHtml("https://levrallc.com/", "trip");
+    expect(html).toContain('href="https://levrallc.com/report?page=trip"');
+    expect(html).toContain("position:fixed");
   });
 });

@@ -1,5 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins";
@@ -41,6 +43,7 @@ export const auth = betterAuth({
     additionalFields: {
       // input: false — users can never set this through sign-up or update-user.
       isAdmin: { type: "boolean", defaultValue: false, input: false },
+      suspendedAt: { type: "date", required: false, input: false },
     },
   },
   emailAndPassword: {
@@ -75,6 +78,22 @@ export const auth = betterAuth({
       ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET } }
       : {},
   rateLimit: { enabled: true, window: 60, max: 60 },
+  databaseHooks: {
+    session: {
+      create: {
+        // Suspended accounts can't start new sessions (existing ones are revoked on suspension).
+        before: async (session) => {
+          const [owner] = await db
+            .select({ suspendedAt: schema.user.suspendedAt })
+            .from(schema.user)
+            .where(eq(schema.user.id, session.userId));
+          if (owner?.suspendedAt) {
+            throw new APIError("FORBIDDEN", { message: "This account has been suspended." });
+          }
+        },
+      },
+    },
+  },
   advanced: {
     useSecureCookies: false, // the Secure attribute is set below together with __Host-
     defaultCookieAttributes: { secure, httpOnly: true, sameSite: "lax", path: "/" },

@@ -19,6 +19,8 @@ export const user = pgTable("user", {
   image: text(),
   // Grant with `pnpm --filter @quick-page/web admin:grant <email>`; never settable by users.
   isAdmin: boolean().notNull().default(false),
+  // Set by an admin; blocks sign-in (see lib/auth.ts). Never settable by users.
+  suspendedAt: timestamp({ withTimezone: true }),
   ...timestamps,
 });
 

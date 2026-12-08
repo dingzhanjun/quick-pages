@@ -2,3 +2,5 @@
 INTERNAL_API_SECRET=
 # Signs page passwords, unlock cookies and preview links. Must match apps/web/.env.
 PAGE_SIGNING_SECRET=
+# The app's origin (report links on hosted pages).
+APP_URL=http://localhost:3100
