@@ -60,7 +60,7 @@ The tunnel creates the DNS records itself. Remove any older `A` or `CNAME` recor
 Requirements: Docker Engine with the Compose plugin, and `git`. No inbound ports beyond SSH.
 
 ```sh
-git clone <this repo> quick-page && cd quick-page
+git clone https://github.com/dingzhanjun/quick-pages.git quick-page && cd quick-page
 cp .env.production.example .env.production   # fill in every value; chmod 600 .env.production
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 docker compose -f docker-compose.prod.yml logs -f app   # expect "[jobs] workers started"
