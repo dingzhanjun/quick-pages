@@ -74,7 +74,7 @@ sudo usermod -aG docker admin            # log out and back in afterwards
 §5). You don't copy it by hand.
 
 Deploys log in with the `admin` password, so SSH password logins must stay enabled. Use a long,
-unique password, and consider `fail2ban` to slow down guessing on port 22000.
+unique password, and consider `fail2ban` to slow down guessing on your SSH port.
 
 `INTERNAL_API_SECRET` and `PAGE_SIGNING_SECRET` in `.env.production` must match the Worker secrets
 from step 1.
@@ -98,12 +98,12 @@ One-time setup:
 # Repository secrets, stored in the "production" environment (gh CLI shown; the web UI works too).
 # The deploy logs in with the admin password (appleboy/ssh-action `password`).
 gh secret set VPS_PASSWORD    --env production          # prompts for the value; don't put it on the command line
-gh secret set VPS_HOST        --env production --body "209.145.60.235"
+gh secret set VPS_HOST        --env production --body "<VPS_IP>"
 gh secret set VPS_USER        --env production --body "admin"
 # Host key fingerprint the action pins (ECDSA: the key Go's SSH client negotiates first)
 gh secret set VPS_HOST_FINGERPRINT --env production --body \
-  "$(ssh-keygen -lf <(ssh-keyscan -t ecdsa -p 22000 209.145.60.235 2>/dev/null) | awk '{print $2}')"
-gh secret set VPS_PORT        --env production --body "22000"
+  "$(ssh-keygen -lf <(ssh-keyscan -t ecdsa -p <SSH_PORT> <VPS_IP> 2>/dev/null) | awk '{print $2}')"
+gh secret set VPS_PORT        --env production --body "<SSH_PORT>"
 gh variable set VPS_APP_DIR   --env production --body "quick-pages"
 # The app's settings: the whole .env.production file. Re-run after editing it; the next deploy
 # writes it to ~/quick-pages/.env.production (owner-only). Leave unset to manage the file by hand.
@@ -112,7 +112,7 @@ gh secret set ENV_PRODUCTION  --env production < .env.production
 
 `VPS_HOST_FINGERPRINT` pins the server's host key, so a deploy can't be redirected to another
 machine. If a deploy fails with a fingerprint mismatch after the server's SSH keys change, update it.
-Verify the fingerprint once (`ssh-keygen -lf <(ssh-keyscan -t ecdsa -p 22000 209.145.60.235)`) against
+Verify the fingerprint once (`ssh-keygen -lf <(ssh-keyscan -t ecdsa -p <SSH_PORT> <VPS_IP>)`) against
 `sudo ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub` on the server. You can add required
 reviewers to the `production` environment (Settings → Environments) to approve each deploy.
 
