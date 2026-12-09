@@ -13,8 +13,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <Link href="/admin/reports" className="underline">
           Reports
         </Link>
-        <Link href="/admin/users" className="underline">
-          Suspended accounts
+        <Link href="/admin/accounts" className="underline">
+          Accounts
         </Link>
         <Link href="/admin/admins" className="underline">
           Admins

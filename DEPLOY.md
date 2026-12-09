@@ -125,7 +125,7 @@ Then push to `main`. The workflow runs only on pushes to `main`; there is no man
 
 The first admin comes from `ADMIN_EMAILS` in `.env.production` (comma-separated). After the first
 deploy, sign up on https://levrallc.com with that address and confirm it; you're then an admin
-(dashboard → Review queue). Add or remove further admins on https://levrallc.com/admin/admins.
+(dashboard → Admin). Add or remove further admins on https://levrallc.com/admin/admins.
 
 Worker changes are not deployed by this workflow. Run `pnpm deploy` in `apps/worker`.
 

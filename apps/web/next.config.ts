@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
   // www.levrallc.com reaches the app through the same Cloudflare Tunnel; send it to the apex.
   async redirects() {
     return [
+      // The old "Suspended accounts" page now lives under Accounts.
+      {
+        source: "/admin/users",
+        destination: "/admin/accounts?status=suspended",
+        permanent: true,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.levrallc.com" }],
