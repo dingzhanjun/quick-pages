@@ -1,5 +1,6 @@
 import { html as parse5Html, parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { sanitizeInlineStyle, sanitizeStylesheet } from "./css";
+import { addOpenGraph } from "./opengraph";
 import type { IssueSink } from "./report";
 import { classifyUrl, type UrlClass, type UrlContext } from "./urls";
 
@@ -64,9 +65,15 @@ const ALLOWED_LINK_RELS = new Set([
 ]);
 
 /** Sanitizes one HTML document: no scripts, no forms, no external resources. */
-export function sanitizeHtml(source: string, ctx: UrlContext, sink: IssueSink): string {
+export function sanitizeHtml(
+  source: string,
+  ctx: UrlContext,
+  sink: IssueSink,
+  options: { openGraphUrl?: string } = {},
+): string {
   const document = parse(source);
   sanitizeChildren(document, ctx, sink);
+  if (options.openGraphUrl) addOpenGraph(document, options.openGraphUrl);
   return serialize(document);
 }
 

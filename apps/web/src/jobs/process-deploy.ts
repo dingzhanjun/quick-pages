@@ -45,7 +45,12 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
 
     let site;
     try {
-      const options = { slug: row.slug, limits: UPLOAD_LIMITS };
+      const options = {
+        slug: row.slug,
+        limits: UPLOAD_LIMITS,
+        // Public address, for the entry page's Open Graph tags (link previews).
+        pageUrl: `${env().PAGES_URL}/${row.slug}/`,
+      };
       // A ZIP of a whole site, or a single HTML file published as index.html.
       site = isZip(zip) ? await processZip(zip, options) : processHtml(zip, options);
     } catch (error) {

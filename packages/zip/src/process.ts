@@ -25,6 +25,11 @@ export interface ProcessOptions {
   /** The page slug; root-absolute paths are rewritten to /<slug>/... */
   slug: string;
   limits?: ZipLimits;
+  /**
+   * The page's public address ending in "/" (e.g. https://pages.levrallc.com/trip/). When set, the
+   * entry page (root index.html / index.htm) gets Open Graph tags for link previews.
+   */
+  pageUrl?: string;
 }
 
 /**
@@ -66,7 +71,11 @@ export async function processZip(
 
       switch (fileType.type.kind) {
         case "html":
-          body = encode(sanitizeHtml(decode(raw), ctx, sink));
+          body = encode(
+            sanitizeHtml(decode(raw), ctx, sink, {
+              openGraphUrl: isIndexPage(path) ? options.pageUrl : undefined,
+            }),
+          );
           break;
         case "css":
           body = encode(sanitizeStylesheet(decode(raw), ctx, sink));
@@ -113,6 +122,7 @@ export function processHtml(data: Uint8Array, options: ProcessOptions): Processe
     decode(data),
     { file: "index.html", slug: options.slug },
     (rule, detail) => report.issue("index.html", rule, detail),
+    { openGraphUrl: options.pageUrl },
   );
   const body = encode(html);
   return {

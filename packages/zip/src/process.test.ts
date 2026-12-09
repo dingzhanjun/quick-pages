@@ -300,3 +300,36 @@ describe("processZip with several pages and stylesheets", () => {
     await expectZipError(process([{ name: "home.html", data: "x" }]), "NO_INDEX_HTML");
   });
 });
+
+describe("Open Graph on entry pages", () => {
+  const pageUrl = "https://pages.levrallc.com/trip/";
+
+  it("tags the root index page only", async () => {
+    const site = await processZip(
+      buildZip([
+        { name: "index.htm", data: '<title>Home</title><img src="/img/cover.jpg">' },
+        { name: "about.html", data: "<title>About</title>" },
+        { name: "guide/index.html", data: "<title>Guide</title>" },
+      ]),
+      { slug: "trip", pageUrl },
+    );
+    expect(text(site, "index.htm")).toContain(
+      'og:image" content="https://pages.levrallc.com/trip/img/cover.jpg"',
+    );
+    expect(text(site, "about.html")).not.toContain("og:");
+    expect(text(site, "guide/index.html")).not.toContain("og:");
+  });
+
+  it("tags a single uploaded HTML file", () => {
+    const site = processHtml(new TextEncoder().encode("<title>Solo</title>"), {
+      slug: "trip",
+      pageUrl,
+    });
+    expect(new TextDecoder().decode(site.files[0]!.body)).toContain('og:title" content="Solo"');
+  });
+
+  it("adds nothing without a pageUrl", async () => {
+    const site = await process([INDEX]);
+    expect(text(site, "index.html")).not.toContain("og:");
+  });
+});
