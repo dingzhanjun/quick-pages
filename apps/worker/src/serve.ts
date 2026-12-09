@@ -27,7 +27,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const INDEX_PAGES = ["index.html", "index.htm"] as const;
 const PASSWORD_GRANT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Serves published pages: pages.levrallc.com/<slug>/<path>. */
+/** Serves published pages: go.levrapage.com/<slug>/<path>. */
 export async function serve(request: Request, env: ServeEnv): Promise<Response> {
   const url = new URL(request.url);
   const method = request.method.toUpperCase();

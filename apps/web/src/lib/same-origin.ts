@@ -1,7 +1,7 @@
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * CSRF guard for state-changing requests. pages.levrallc.com is same-site with the app, so
+ * CSRF guard for state-changing requests. go.levrapage.com is same-site with the app, so
  * SameSite cookies alone don't stop a hosted page from sending requests here; only an exact
  * Origin match with the app does. Requests without Origin fall back to Fetch Metadata.
  */

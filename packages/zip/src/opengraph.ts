@@ -27,7 +27,7 @@ const MAX_PREVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
 /**
  * Adds Open Graph tags to a site's entry page so shared links get a title and preview image.
  * Runs after sanitizing, so every <img src> left is local or an embedded data: image. `pageUrl` is
- * the page's public address ending in "/" (e.g. https://pages.levrallc.com/trip/). Tags the owner
+ * the page's public address ending in "/" (e.g. https://go.levrapage.com/trip/). Tags the owner
  * already set win. If the first image is embedded, it is extracted to a file (returned, for the
  * caller to publish) and used as the preview image; the page itself still embeds it.
  */

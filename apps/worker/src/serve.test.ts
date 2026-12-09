@@ -7,7 +7,7 @@ const SECRET = "k".repeat(40);
 const PAGE = "11111111-1111-4111-8111-111111111111";
 const LIVE = "22222222-2222-4222-8222-222222222222";
 const PENDING = "33333333-3333-4333-8333-333333333333";
-const ORIGIN = "https://pages.levrallc.com";
+const ORIGIN = "https://go.levrapage.com";
 
 let r2: ReturnType<typeof fakeR2>;
 let kv: ReturnType<typeof fakeKV>;
@@ -249,10 +249,10 @@ describe("sitePath", () => {
 });
 
 describe("pageControlsHtml", () => {
-  const html = pageControlsHtml("https://levrallc.com/", "trip");
+  const html = pageControlsHtml("https://app.levrapage.com/", "trip");
 
   it("links to the app's report form for the page", () => {
-    expect(html).toContain('href="https://levrallc.com/report?page=trip"');
+    expect(html).toContain('href="https://app.levrapage.com/report?page=trip"');
   });
 
   it("adds a script-free back-to-top link", () => {

@@ -41,17 +41,23 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # Intro page for levrapage.com (apps/landing, Next.js). Also redirects www to the apex.
+  web:
+    image: ${IMAGE_PREFIX:-ghcr.io/dingzhanjun/quick-pages}-landing:${IMAGE_TAG:-latest}
+    build: { context: ., target: landing }
+    restart: unless-stopped
+
   # Cloudflare Tunnel: the only way in. It connects out to Cloudflare, so the server publishes
-  # no ports and the app can't be reached except through Cloudflare. Public hostnames
-  # (levrallc.com and www.levrallc.com → http://app:3000) are configured on the tunnel in the
-  # Cloudflare dashboard; see DEPLOY.md.
+  # no ports and nothing can be reached except through Cloudflare. Public hostnames
+  # (app.levrapage.com → http://app:3000; levrapage.com and www.levrapage.com → http://web:3000)
+  # are configured on the tunnel in the Cloudflare dashboard; see DEPLOY.md.
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env.production}
-    depends_on: [app]
+    depends_on: [app, web]
 
 volumes:
   postgres-data:

@@ -3,14 +3,15 @@
 Production layout:
 
 ```
-visitor ──► Cloudflare ──┬─► Tunnel ──► cloudflared ──► app:3000 (VPS, Docker)   levrallc.com, www.levrallc.com
-                         └─► Worker (pages.levrallc.com) ──► R2 + KV
-VPS (Docker Compose): postgres, migrate (runs once per deploy), app, cloudflared
+visitor ──► Cloudflare ──┬─► Tunnel ──► cloudflared ──┬─► app:3000 (VPS, Docker)   app.levrapage.com
+                         │                             └─► web:3000 (VPS, Docker)   levrapage.com, www.levrapage.com
+                         └─► Worker (go.levrapage.com) ──► R2 + KV
+VPS (Docker Compose): postgres, migrate (runs once per deploy), app, web (intro page), cloudflared
 ```
 
 The VPS publishes **no ports**. All web traffic arrives through the Cloudflare Tunnel, which is
 why the app can trust Cloudflare's `cf-connecting-ip` header for rate limiting. Never add `ports:`
-to the `app` service.
+to the `app` or `web` service.
 
 ## 1. Cloudflare: Worker, R2, KV (once)
 
@@ -22,13 +23,13 @@ npx wrangler kv namespace create PAGES          # copy the printed id into wrang
 openssl rand -hex 32                            # run twice: one value for each secret below
 npx wrangler secret put INTERNAL_API_SECRET
 npx wrangler secret put PAGE_SIGNING_SECRET
-pnpm deploy                                     # deploys and attaches pages.levrallc.com
+pnpm deploy                                     # deploys and attaches go.levrapage.com
 ```
 
-Then, in the Cloudflare dashboard for `levrallc.com`:
+Then, in the Cloudflare dashboard for `levrapage.com`:
 
 - **Rate limiting** (Security → WAF → Rate limiting rules): limit `POST` requests to URI path
-  starting with `/_qp/unlock/` on host `pages.levrallc.com`, for example 10 requests per 10 seconds
+  starting with `/_qp/unlock/` on host `go.levrapage.com`, for example 10 requests per 10 seconds
   per IP, then block. Page passwords use a fast keyed hash, so this rule is what slows down
   guessing.
 - **SSL/TLS mode**: Full (strict).
@@ -40,20 +41,21 @@ Zero Trust → Networks → Tunnels → **Create a tunnel** (type _Cloudflared_)
 - Copy the **token** from the install command (the long value after `--token`). It goes in
   `TUNNEL_TOKEN`.
 - **Public hostnames**:
-  - `levrallc.com` → Service `HTTP` → `app:3000`
-  - `www.levrallc.com` → Service `HTTP` → `app:3000` (the app redirects it to the apex)
+  - `app.levrapage.com` → Service `HTTP` → `app:3000`
+  - `levrapage.com` → Service `HTTP` → `web:3000` (intro page, `apps/landing`)
+  - `www.levrapage.com` → Service `HTTP` → `web:3000` (redirects to the apex)
 
 The tunnel creates the DNS records itself. Remove any older `A` or `CNAME` records for these names.
 
 ## 3. Third-party services (once)
 
-- **Brevo**: add `levrallc.com` as a sender domain and publish the SPF/DKIM records Brevo shows (in
+- **Brevo**: add `levrapage.com` as a sender domain and publish the SPF/DKIM records Brevo shows (in
   Cloudflare DNS). Create an API key (SMTP & API → API keys). The sender in `EMAIL_FROM` must use
   that domain.
 - **Google OAuth** (Google Cloud Console → Credentials → OAuth client, type _Web application_):
-  authorised redirect URI `https://levrallc.com/api/auth/callback/google`.
+  authorised redirect URI `https://app.levrapage.com/api/auth/callback/google`.
 - **Turnstile** (optional bot check, off by default): to turn it on, add a widget in the Cloudflare
-  dashboard → Turnstile (hostname `levrallc.com`, mode _Managed_) and set `TURNSTILE_SITE_KEY` and
+  dashboard → Turnstile (hostname `app.levrapage.com`, mode _Managed_) and set `TURNSTILE_SITE_KEY` and
   `TURNSTILE_SECRET_KEY`.
 
 ## 4. VPS (once)
@@ -92,13 +94,13 @@ from step 1.
 `.github/workflows/deploy.yml` runs on every push to `main`:
 
 1. **check**: lint, typecheck, tests
-2. **build**: builds the `app` and `migrate` images and pushes them to GHCR
-   (`ghcr.io/dingzhanjun/quick-pages-app` / `-migrate`, tagged with the commit SHA and `latest`)
+2. **build**: builds the `app`, `migrate` and `landing` images and pushes them to GHCR
+   (`ghcr.io/dingzhanjun/quick-pages-app` / `-migrate` / `-landing`, tagged with the commit SHA and `latest`)
 3. **deploy**: with `appleboy/ssh-action@v1`, writes `docker-compose.prod.yml` into
    `~/quick-pages` (settings in `.env.production` are left alone), pulls that commit's
    images (logging in to GHCR with the workflow's short-lived token, logging out right after) and
-   runs `docker compose up -d`. Migrations run first; the job fails, printing the logs, if the app
-   isn't healthy within 3 minutes. If migrations fail, the previous app version keeps running.
+   runs `docker compose up -d`. Migrations run first; the job fails, printing the logs, if the app or
+   `web` isn't healthy within 3 minutes. If migrations fail, the previous app version keeps running.
 
 One-time setup:
 
@@ -124,8 +126,8 @@ reviewers to the `production` environment (Settings → Environments) to approve
 Then push to `main`. The workflow runs only on pushes to `main`; there is no manual trigger.
 
 The first admin comes from `ADMIN_EMAILS` in `.env.production` (comma-separated). After the first
-deploy, sign up on https://levrallc.com with that address and confirm it; you're then an admin
-(dashboard → Admin). Add or remove further admins on https://levrallc.com/admin/admins.
+deploy, sign up on https://app.levrapage.com with that address and confirm it; you're then an admin
+(dashboard → Admin). Add or remove further admins on https://app.levrapage.com/admin/admins.
 
 Worker changes are not deployed by this workflow. Run `pnpm deploy` in `apps/worker`.
 
@@ -148,10 +150,10 @@ A backup on the same disk doesn't protect against losing the VPS.
 
 ## Checklist before going public
 
-- [ ] `https://levrallc.com/api/health` returns `{"ok":true}`
+- [ ] `https://app.levrapage.com/api/health` returns `{"ok":true}`
 - [ ] Sign-up email arrives (Brevo) and the link confirms the account
 - [ ] Google sign-in works
-- [ ] Upload → admin email → approve → page live at `https://pages.levrallc.com/<slug>/`
+- [ ] Upload → admin email → approve → page live at `https://go.levrapage.com/<slug>/`
 - [ ] "Report page" link on a live page opens the report form
 - [ ] Password-protected page: wrong passwords are blocked after the rate limit kicks in
 - [ ] `http://<vps-ip>` (direct) does not answer: no published ports

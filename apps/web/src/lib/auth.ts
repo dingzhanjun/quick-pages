@@ -14,7 +14,7 @@ import { env } from "./env";
 const config = env();
 const secure = config.APP_URL.startsWith("https://");
 
-// Hosted pages (pages.levrallc.com) are same-site with the app, so session cookies use the
+// Hosted pages (go.levrapage.com) are same-site with the app, so session cookies use the
 // __Host- prefix: browsers then refuse any attempt by a sibling subdomain to set or overwrite
 // them. Better Auth only knows __Secure-, so we name the cookies ourselves.
 const AUTH_COOKIES = [

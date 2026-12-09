@@ -6,9 +6,12 @@ const { parseSender } = await import("./email");
 
 describe("parseSender", () => {
   it.each([
-    ["quick-page <no-reply@levrallc.com>", { name: "quick-page", email: "no-reply@levrallc.com" }],
-    ["no-reply@levrallc.com", { email: "no-reply@levrallc.com" }],
-    ["<no-reply@levrallc.com>", { email: "no-reply@levrallc.com" }],
+    [
+      "quick-page <no-reply@levrapage.com>",
+      { name: "quick-page", email: "no-reply@levrapage.com" },
+    ],
+    ["no-reply@levrapage.com", { email: "no-reply@levrapage.com" }],
+    ["<no-reply@levrapage.com>", { email: "no-reply@levrapage.com" }],
   ])("%s", (from, expected) => {
     expect(parseSender(from)).toEqual(expected);
   });

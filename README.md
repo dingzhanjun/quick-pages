@@ -1,7 +1,7 @@
 # quick-page
 
 Publish a static website by uploading a ZIP (or a single HTML file). Every page is reviewed by an
-admin before it goes live at `https://pages.levrallc.com/<slug>/`.
+admin before it goes live at `https://go.levrapage.com/<slug>/`.
 
 - **Upload**: a ZIP whose top level has `index.html` or `index.htm` (any number of pages, CSS,
   images and fonts), or one `.html` file. Up to 50 MB.
@@ -16,12 +16,13 @@ admin before it goes live at `https://pages.levrallc.com/<slug>/`.
 
 ## How it's built
 
-| Part                   | What it does                                                                                                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`             | Next.js 16 app at `levrallc.com`: sign-up and sign-in (Better Auth), uploads, dashboard, admin. Background jobs (pg-boss) process uploads. PostgreSQL via Drizzle.                  |
-| `apps/worker`          | Cloudflare Worker at `pages.levrallc.com`: serves published pages from R2 using a KV lookup, enforces passwords and previews, and sends a strict no-script Content Security Policy. |
-| `packages/zip`         | Validates and sanitizes uploads (ZIP safety checks, HTML/CSS/SVG sanitizing, path rewriting, Open Graph).                                                                           |
-| `packages/page-access` | Signing shared by the app and the Worker (page passwords, unlock cookies, preview links).                                                                                           |
+| Part                   | What it does                                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`             | Next.js 16 app at `app.levrapage.com`: sign-up and sign-in (Better Auth), uploads, dashboard, admin. Background jobs (pg-boss) process uploads. PostgreSQL via Drizzle.           |
+| `apps/worker`          | Cloudflare Worker at `go.levrapage.com`: serves published pages from R2 using a KV lookup, enforces passwords and previews, and sends a strict no-script Content Security Policy. |
+| `apps/landing`         | Next.js 16 intro page at `levrapage.com` (no database or login; runs in Docker as the `web` service).                                                                             |
+| `packages/zip`         | Validates and sanitizes uploads (ZIP safety checks, HTML/CSS/SVG sanitizing, path rewriting, Open Graph).                                                                         |
+| `packages/page-access` | Signing shared by the app and the Worker (page passwords, unlock cookies, preview links).                                                                                         |
 
 Production runs the app in Docker on a VPS behind a Cloudflare Tunnel; the Worker, R2 and KV run on
 Cloudflare. Pushes to `main` test, build and deploy the app automatically.
@@ -42,7 +43,7 @@ pnpm install
 cp apps/web/.env.example apps/web/.env              # set BETTER_AUTH_SECRET, INTERNAL_API_SECRET, PAGE_SIGNING_SECRET
 cp apps/worker/.dev.vars.example apps/worker/.dev.vars  # same INTERNAL_API_SECRET and PAGE_SIGNING_SECRET
 pnpm db:up && pnpm db:migrate
-pnpm dev        # app on http://localhost:3100, pages on http://localhost:8787
+pnpm dev        # app on http://localhost:3100, pages on http://localhost:8787, intro page on http://localhost:3200
 pnpm test       # also: pnpm lint, pnpm typecheck
 ```
 

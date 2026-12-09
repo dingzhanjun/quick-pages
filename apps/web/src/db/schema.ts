@@ -30,7 +30,7 @@ export const deployStatus = pgEnum("deploy_status", [
 ]);
 
 /**
- * A published (or to-be-published) page at pages.levrallc.com/<slug>/.
+ * A published (or to-be-published) page at go.levrapage.com/<slug>/.
  * `liveDeployId` is the approved version being served; `pendingDeployId` is a newer upload
  * awaiting review. Workers KV mirrors only the live deploy.
  */

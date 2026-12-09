@@ -12,7 +12,7 @@ function setup(secret: string | undefined = SECRET) {
   const call = (path: string, init: RequestInit & { auth?: string | null } = {}) => {
     const headers = new Headers(init.headers);
     if (init.auth !== null) headers.set("authorization", init.auth ?? `Bearer ${SECRET}`);
-    const request = new Request(`https://pages.levrallc.com${path}`, { ...init, headers });
+    const request = new Request(`https://go.levrapage.com${path}`, { ...init, headers });
     return handleInternal(request, { SITES: r2.bucket, PAGES: kv.kv, INTERNAL_API_SECRET: secret });
   };
   return { call, objects: r2.objects, values: kv.values };

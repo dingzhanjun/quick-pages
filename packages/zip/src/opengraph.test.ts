@@ -2,7 +2,7 @@ import { parse, serialize } from "parse5";
 import { describe, expect, it } from "vitest";
 import { addOpenGraph, extractDataImage } from "./opengraph";
 
-const PAGE = "https://pages.levrallc.com/trip/";
+const PAGE = "https://go.levrapage.com/trip/";
 // A real 1×1 PNG.
 const PNG_B64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -20,9 +20,9 @@ describe("addOpenGraph", () => {
     );
     expect(out).toContain('<meta property="og:title" content="Two weeks in Japan">');
     expect(out).toContain(
-      '<meta property="og:image" content="https://pages.levrallc.com/trip/img/fuji.jpg">',
+      '<meta property="og:image" content="https://go.levrapage.com/trip/img/fuji.jpg">',
     );
-    expect(out).toContain('<meta property="og:url" content="https://pages.levrallc.com/trip/">');
+    expect(out).toContain('<meta property="og:url" content="https://go.levrapage.com/trip/">');
     expect(out).toContain('<meta property="og:type" content="website">');
     expect(out).toContain('<meta name="twitter:card" content="summary_large_image">');
     expect(out).not.toMatch(/og:image" content="[^"]*second/);
@@ -30,7 +30,7 @@ describe("addOpenGraph", () => {
 
   it("resolves root-absolute (already slug-rewritten) image paths", () => {
     expect(og('<img src="/trip/img/a.png">')).toContain(
-      'content="https://pages.levrallc.com/trip/img/a.png"',
+      'content="https://go.levrapage.com/trip/img/a.png"',
     );
   });
 
@@ -43,7 +43,7 @@ describe("addOpenGraph", () => {
     expect(extracted?.contentType).toBe("image/png");
     expect(Buffer.from(extracted!.body).toString("base64")).toBe(PNG_B64);
     const out = serialize(doc);
-    expect(out).toContain(`og:image" content="https://pages.levrallc.com/trip/${extracted!.path}"`);
+    expect(out).toContain(`og:image" content="https://go.levrapage.com/trip/${extracted!.path}"`);
     expect(out).toContain(`src="data:image/png;base64,${PNG_B64}"`); // the page itself is unchanged
   });
 
@@ -65,9 +65,7 @@ ${PNG_B64.slice(20)}`);
   ])("skips an unusable embedded image (%s) and uses the next one", (_label, src) => {
     const doc = parse(`<img src="${src}"><img src="cover.png">`);
     expect(addOpenGraph(doc, PAGE)).toBeNull();
-    expect(serialize(doc)).toContain(
-      'og:image" content="https://pages.levrallc.com/trip/cover.png"',
-    );
+    expect(serialize(doc)).toContain('og:image" content="https://go.levrapage.com/trip/cover.png"');
   });
 
   it("falls back to the first <h1> for the title", () => {

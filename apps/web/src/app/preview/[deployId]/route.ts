@@ -11,7 +11,7 @@ const PREVIEW_TTL_MS = 60 * 60 * 1000;
 const PREVIEWABLE = new Set(["pending_review", "approved", "rejected"]);
 
 /**
- * Sends the page owner (or an admin) to a signed preview of a deploy on pages.levrallc.com.
+ * Sends the page owner (or an admin) to a signed preview of a deploy on go.levrapage.com.
  * The link is minted on click so no long-lived preview tokens sit in rendered HTML.
  */
 export async function GET(request: Request, { params }: RouteContext<"/preview/[deployId]">) {

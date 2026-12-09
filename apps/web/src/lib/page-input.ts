@@ -37,6 +37,7 @@ export const RESERVED_SLUGS = new Set([
   "legal",
   "levra",
   "levrallc",
+  "levrapage",
   "login",
   "logout",
   "news",
@@ -59,7 +60,7 @@ export const RESERVED_SLUGS = new Set([
   "www",
 ]);
 
-/** The page address part in pages.levrallc.com/<slug>/. */
+/** The page address part in go.levrapage.com/<slug>/. */
 export const slugSchema = z
   .string({ error: "Choose an address for your page" })
   .trim()

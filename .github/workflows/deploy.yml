@@ -67,6 +67,16 @@ jobs:
             ${{ env.IMAGE_PREFIX }}-migrate:${{ github.sha }}
             ${{ env.IMAGE_PREFIX }}-migrate:latest
           cache-from: type=gha
+      - name: Build and push landing image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: landing
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-landing:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-landing:latest
+          cache-from: type=gha
 
   deploy:
     needs: build
@@ -117,23 +127,25 @@ jobs:
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
             pull_status=0
-            compose pull migrate app || pull_status=$?
+            compose pull migrate app web || pull_status=$?
             docker logout ghcr.io >/dev/null
             [ "$pull_status" -eq 0 ] || exit "$pull_status"
 
             # migrate runs to completion before the new app container starts (depends_on in compose).
             compose up -d --remove-orphans
 
-            status=starting
-            for _ in $(seq 36); do
-              status=$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q app)" 2>/dev/null || echo starting)
-              [ "$status" = healthy ] && break
-              sleep 5
+            for service in app web; do
+              status=starting
+              for _ in $(seq 36); do
+                status=$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q "$service")" 2>/dev/null || echo starting)
+                [ "$status" = healthy ] && break
+                sleep 5
+              done
+              if [ "$status" != healthy ]; then
+                echo "$service did not become healthy (status: $status)"
+                compose logs --tail 100 migrate "$service"
+                exit 1
+              fi
             done
-            if [ "$status" != healthy ]; then
-              echo "app did not become healthy (status: $status)"
-              compose logs --tail 100 migrate app
-              exit 1
-            fi
             docker image prune -f --filter "until=168h" >/dev/null
             echo "Deployed $IMAGE_TAG"

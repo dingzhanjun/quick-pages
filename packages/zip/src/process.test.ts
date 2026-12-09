@@ -302,7 +302,7 @@ describe("processZip with several pages and stylesheets", () => {
 });
 
 describe("Open Graph on entry pages", () => {
-  const pageUrl = "https://pages.levrallc.com/trip/";
+  const pageUrl = "https://go.levrapage.com/trip/";
 
   it("tags the root index page only", async () => {
     const site = await processZip(
@@ -314,7 +314,7 @@ describe("Open Graph on entry pages", () => {
       { slug: "trip", pageUrl },
     );
     expect(text(site, "index.htm")).toContain(
-      'og:image" content="https://pages.levrallc.com/trip/img/cover.jpg"',
+      'og:image" content="https://go.levrapage.com/trip/img/cover.jpg"',
     );
     expect(text(site, "about.html")).not.toContain("og:");
     expect(text(site, "guide/index.html")).not.toContain("og:");

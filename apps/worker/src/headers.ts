@@ -1,5 +1,5 @@
 /**
- * Security headers sent on every response from pages.levrallc.com.
+ * Security headers sent on every response from go.levrapage.com.
  * Hosted pages must never run JavaScript or submit forms; this is the browser-side
  * layer of that rule (the ZIP sanitizer and manual approval are the other two).
  */

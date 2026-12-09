@@ -10,19 +10,12 @@ const nextConfig: NextConfig = {
   // Workspace packages are consumed as TypeScript source.
   transpilePackages: ["@quick-page/zip", "@quick-page/page-access"],
   partialPrefetching: true,
-  // www.levrallc.com reaches the app through the same Cloudflare Tunnel; send it to the apex.
   async redirects() {
     return [
       // The old "Suspended accounts" page now lives under Accounts.
       {
         source: "/admin/users",
         destination: "/admin/accounts?status=suspended",
-        permanent: true,
-      },
-      {
-        source: "/:path*",
-        has: [{ type: "host", value: "www.levrallc.com" }],
-        destination: "https://levrallc.com/:path*",
         permanent: true,
       },
     ];

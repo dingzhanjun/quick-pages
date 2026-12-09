@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @quick-page/web --filter @quick-page/worker dev",
+    "dev": "pnpm --parallel --filter @quick-page/web --filter @quick-page/worker --filter @quick-page/landing dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

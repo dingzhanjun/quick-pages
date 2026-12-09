@@ -1,7 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SignOutButton } from "@/components/auth/sign-out-button";
 import { db } from "@/db";
 import { deploys, pages } from "@/db/schema";
 import { env } from "@/lib/env";
@@ -103,9 +102,6 @@ async function Dashboard() {
       <p className="text-sm text-neutral-500">
         Signed in as {user.name} ({user.email})
       </p>
-      <div>
-        <SignOutButton />
-      </div>
     </>
   );
 }

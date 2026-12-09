@@ -1,0 +1,436 @@
+:root {
+  --paper: #edf0f4;
+  --ink: #111d2d;
+  --slate: #5a6474;
+  --rule: #c7cfda;
+  /* From the logo: cyan highlight, blue for hover. */
+  --mark: #49c5e9;
+  --mark-ink: #111d2d;
+  --blue: #4861f1;
+  --logo-tile: transparent;
+  --surface: #ffffff;
+  /* Footer band. */
+  --band: #111d2d;
+  --band-ink: #e7ebf1;
+  --band-slate: #a3adbd;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141a24;
+    --ink: #e7ebf1;
+    --slate: #9aa4b4;
+    --rule: #2d3747;
+    /* The logo's navy would vanish on the dark background. */
+    --logo-tile: #edf0f4;
+    --surface: #1a2230;
+    --band: #0c1119;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--font);
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 5vw, 3rem);
+}
+
+/* Header: a solid bar that stays at the top. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.logo {
+  width: auto;
+  height: 2.5rem;
+  padding: 0.2rem;
+  border-radius: 0.45rem;
+  background: var(--logo-tile);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 2.5vw, 1.75rem);
+  font-weight: 550;
+  font-size: 0.98rem;
+}
+
+.site-nav a:not(.button) {
+  text-decoration: none;
+}
+
+.site-nav a:not(.button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+@media (max-width: 48rem) {
+  .section-link {
+    display: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .site-nav .button {
+    display: none;
+  }
+}
+
+main {
+  flex: 1;
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+
+/* Anchored headings clear the sticky header. */
+h2 {
+  scroll-margin-top: 6rem;
+}
+
+/* Hero: the address is the headline. */
+.hero {
+  padding-block: clamp(3rem, 12vh, 8rem) clamp(3rem, 8vh, 5rem);
+}
+
+.address {
+  margin: 0;
+  font-size: clamp(1.9rem, 9vw, 5.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.host {
+  color: var(--slate);
+}
+
+/* The slug sits in a highlighted "field"; example slugs take turns in it (CSS only). */
+.slug {
+  display: inline-grid;
+  vertical-align: bottom;
+  padding: 0 0.12em 0.04em;
+  margin-left: 0.04em;
+  background: var(--mark);
+  color: var(--mark-ink);
+  border-radius: 0.08em;
+}
+
+.slug > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: slug 12s step-end infinite;
+}
+
+.slug > span:nth-child(2) {
+  animation-delay: 3s;
+}
+.slug > span:nth-child(3) {
+  animation-delay: 6s;
+}
+.slug > span:nth-child(4) {
+  animation-delay: 9s;
+}
+
+/* Hard cuts (step-end): exactly one slug is visible at any moment. */
+@keyframes slug {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slug > span {
+    animation: none;
+  }
+  .slug > span:first-child {
+    opacity: 1;
+  }
+}
+
+.lede {
+  max-width: 36rem;
+  margin: 2rem 0 0;
+  font-size: clamp(1.125rem, 2.2vw, 1.3rem);
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.button.small {
+  padding: 0.5rem 0.95rem;
+  border-radius: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.button.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button:hover {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+/* Sections below the hero. */
+.steps,
+.facts {
+  padding-block: clamp(2.5rem, 6vw, 4rem);
+  border-top: 1px solid var(--rule);
+}
+
+h2 {
+  margin: 0 0 1.75rem;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 2rem clamp(1.5rem, 4vw, 3rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+}
+
+/* Step numbers are solid tiles in the logo's three colors: navy, blue, cyan. */
+.steps li {
+  --step: #111d2d;
+  --step-ink: #ffffff;
+}
+.steps li:nth-child(2) {
+  --step: #4861f1;
+}
+.steps li:nth-child(3) {
+  --step: #49c5e9;
+  --step-ink: #111d2d;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--step);
+  color: var(--step-ink);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The navy tile needs an edge to stand out on the dark background. */
+@media (prefers-color-scheme: dark) {
+  .steps li:first-child::before {
+    box-shadow: inset 0 0 0 1px #3a475c;
+  }
+}
+
+.steps p,
+.facts dd {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--slate);
+}
+
+.facts dl {
+  margin: 0;
+}
+
+.facts dl > div {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) 1fr;
+  gap: 0.25rem 2rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.facts dl > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.facts dt {
+  font-weight: 650;
+}
+
+@media (max-width: 40rem) {
+  .facts dl > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding-block: clamp(2.5rem, 6vw, 4rem);
+  border-top: 1px solid var(--rule);
+}
+
+.closing p {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Footer: a navy band. */
+.site-footer {
+  margin-top: auto;
+  background: var(--band);
+  color: var(--band-ink);
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.5rem 3rem;
+  padding-block: 2.5rem;
+}
+
+/* The logo always sits on a light tile here. */
+.site-footer .logo {
+  background: #edf0f4;
+}
+
+.foot-brand p {
+  margin: 0.75rem 0 0;
+  color: var(--band-slate);
+}
+
+.foot-links {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.5rem 2.5rem;
+  align-content: start;
+}
+
+.foot-links a {
+  text-decoration: none;
+}
+
+.foot-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.foot-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+  color: var(--band-slate);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 40rem) {
+  .foot {
+    grid-template-columns: 1fr;
+  }
+}

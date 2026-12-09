@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isAllowedRequestOrigin } from "./same-origin";
 
-const APP = "https://levrallc.com";
+const APP = "https://app.levrapage.com";
 
 function request(method: string, headers: Record<string, string> = {}) {
   return new Request(`${APP}/api/pages`, { method, headers });
@@ -17,10 +17,11 @@ describe("isAllowedRequestOrigin", () => {
   });
 
   it.each([
-    "https://pages.levrallc.com",
+    "https://go.levrapage.com",
+    "https://levrapage.com",
     "https://evil.com",
-    "http://levrallc.com",
-    "https://levrallc.com.evil.com",
+    "http://app.levrapage.com",
+    "https://app.levrapage.com.evil.com",
     "null",
   ])("rejects mutations from %s", (origin) => {
     expect(isAllowedRequestOrigin(request("DELETE", { origin }), APP)).toBe(false);

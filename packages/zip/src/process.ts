@@ -26,7 +26,7 @@ export interface ProcessOptions {
   slug: string;
   limits?: ZipLimits;
   /**
-   * The page's public address ending in "/" (e.g. https://pages.levrallc.com/trip/). When set, the
+   * The page's public address ending in "/" (e.g. https://go.levrapage.com/trip/). When set, the
    * entry page (root index.html / index.htm) gets Open Graph tags for link previews.
    */
   pageUrl?: string;
