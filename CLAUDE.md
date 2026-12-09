@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **quick-page**: users upload a ZIP of a static, script-free website (or a single HTML file, published as `index.html`); an admin approves it; it is published at `pages.levrallc.com/<slug>/`. The app (sign-up, upload, dashboard, admin) runs at `levrallc.com`.
 
-`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. All phases are implemented; `DEPLOY.md` is the production runbook; check `PLAN.md` for what comes next.
+`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. All phases are implemented and the service is **live in production** (see "Production" below); `DEPLOY.md` is the step-by-step runbook.
 
 ## Commands
 
@@ -31,7 +31,7 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 - The web dev server uses port **3100** (3000 is used by other local projects).
 - `apps/web` reads `.env` (copy from `.env.example`; set `BETTER_AUTH_SECRET`); `drizzle.config.ts` and `scripts/` load it themselves. Server env is validated in `src/lib/env.ts` — add new variables there. Blank values count as unset. Locally, emails are printed to the dev-server log instead of sent. Turnstile is optional and off unless both `TURNSTILE_*` keys are set (Cloudflare's always-pass test keys `1x00000000000000000000AA` / `1x0000000000000000000000000000000AA` work for local testing).
 - Run the hourly cleanup now: `pnpm --filter @quick-page/web jobs:cleanup` (queues it; the running app executes it and logs `[cleanup] {...}`).
-- Make someone admin: `pnpm --filter @quick-page/web admin:grant <email>` (add `--revoke` to undo). The user must have signed up.
+- Make someone admin locally: `pnpm --filter @quick-page/web admin:grant <email>` (add `--revoke` to undo). The user must have signed up. In production, see "Production" (the script isn't in the image).
 - After changing `apps/worker/wrangler.jsonc`, run `pnpm --filter @quick-page/worker types` to regenerate `worker-configuration.d.ts` (committed).
 - `apps/web` typecheck runs `next typegen` first (needed for globals like `LayoutProps`).
 
@@ -60,6 +60,22 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 - Background jobs: pg-boss (Postgres). No Redis.
 - Deploy: `docker-compose.prod.yml` (postgres, one-shot `migrate`, `app`, `cloudflared`) on a VPS; the image comes from the root `Dockerfile` (Next standalone output, targets `app` and `migrate`). The app is reachable only through the Cloudflare Tunnel, which is what makes trusting `cf-connecting-ip` safe, so never publish the app's port. `next build` needs no secrets (`env.ts` uses placeholders during the build phase); the server validates the real env at startup and refuses to start without production secrets. Worker via `wrangler deploy`. See `DEPLOY.md`.
 
+## Production
+
+Live at `https://levrallc.com` (app) and `https://pages.levrallc.com` (published pages). The repo `github.com/dingzhanjun/quick-pages` is **public**, so never commit secrets, server addresses or `.env.production`.
+
+- **App (VPS)**: Ubuntu, user `admin`, folder `~/quick-pages` holding only `docker-compose.prod.yml` and `.env.production`, with no source checkout. Containers: `postgres`, one-shot `migrate`, `app`, and `cloudflared`. The VPS publishes no web ports: all traffic arrives through the Cloudflare Tunnel, whose public hostnames `levrallc.com` and `www.levrallc.com` point to `http://app:3000`. `www` is redirected to the apex in `next.config.ts`.
+- **App deploys = push to `main`.** `.github/workflows/deploy.yml` runs check (lint, typecheck, tests), then build (pushes `ghcr.io/dingzhanjun/quick-pages-app` and `-migrate`, tagged with the commit SHA and `latest`), then deploy. Deploy uses `appleboy/ssh-action@v1` with password auth, writes the compose file and `.env.production` on the server, pulls that SHA, runs `docker compose up -d`, and waits for the health check. Nothing else triggers it: no manual runs and no other branches.
+- **GitHub environment `production`** (deployments restricted to `main`):
+  - Secrets: `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_PASSWORD`, `VPS_HOST_FINGERPRINT`, `ENV_PRODUCTION`.
+  - Variable: `VPS_APP_DIR` = `quick-pages`.
+  - `VPS_HOST_FINGERPRINT` must be the server's **ECDSA** host key fingerprint: the action's Go SSH client negotiates ECDSA, and the ED25519 fingerprint fails with "host key fingerprint mismatch".
+- **Production settings**: `ENV_PRODUCTION` is the source of truth. Every deploy writes it to `~/quick-pages/.env.production` (mode 600). To change a setting, edit the local git-ignored `.env.production`, then run `gh secret set ENV_PRODUCTION --repo dingzhanjun/quick-pages --env production < .env.production` and push (or re-run the last deploy). Email goes through Brevo (`BREVO_API_KEY`). Turnstile is off (keys empty).
+- **Worker**: deployed **by hand, not by CI**: `cd apps/worker && npx wrangler deploy` (needs `npx wrangler login`). Resources: Worker `quick-page-pages` with custom domain `pages.levrallc.com`, R2 bucket `quick-page-sites`, KV namespace `PAGES` (id in `wrangler.jsonc`). Worker secrets `INTERNAL_API_SECRET` and `PAGE_SIGNING_SECRET` must equal the values in `.env.production`. If they drift, uploads fail at the storage step and previews and passwords break.
+- **Admin in production**: run on the server `cd ~/quick-pages && docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres psql -U quickpage -c "update \"user\" set is_admin = true where email = '<email>'"`. Then sign in normally; the dashboard shows "Review queue" (`/admin`).
+- **Claude may not set credentials**: GitHub secrets that contain passwords or API keys, and Worker secrets, are set by the user. Give them a command that reads the value from `.env.production` (or prompts) rather than handling the value yourself.
+- **Still recommended**: a Cloudflare rate-limiting rule on `pages.levrallc.com` `/_qp/unlock/*`, because page passwords use a fast keyed hash.
+
 ## Security invariants (do not regress)
 
 - `pages.levrallc.com` is same-_site_ as the app: app cookies must be host-only with the `__Host-` prefix, and every mutating API route must verify `Origin` and use CSRF protection. SameSite alone does not protect against hosted pages.
@@ -70,4 +86,3 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 - Because scripts can't run, pages are not served with `CSP: sandbox`. That keeps them same-origin, so password cookies protect assets as well as HTML.
 - KV only ever points at approved deploys. Re-uploads stay pending while the approved version keeps serving. Previews of pending deploys use short-lived signed URLs.
 - ZIP safety: inspect entries before extracting. Reject `../`, absolute paths and symlinks. Cap file count, expanded size and compression ratio. Rewrite absolute asset paths (`/css/x.css` → `/<slug>/css/x.css`) in HTML and CSS.
-- `pages.owner_id` has no foreign key yet. It will reference the Better Auth user table once auth lands in Phase 3.
