@@ -70,8 +70,16 @@ sudo usermod -aG docker admin            # log out and back in afterwards
 
 ```
 
-`.env.production` reaches the server through the deploy workflow (the `ENV_PRODUCTION` secret, see
-§5). You don't copy it by hand.
+**Settings live only on the server**, in `~/quick-pages/.env.production` (start from
+`.env.production.example`; `chmod 600`). Deploys never touch this file. To change a setting, edit it
+on the server and restart the app:
+
+```sh
+cd ~/quick-pages && docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+`up -d` recreates the app container with the new settings, using the image from the last deploy
+(`latest`). The file is the only copy, so keep a backup of it somewhere safe (a password manager works).
 
 Deploys log in with the `admin` password, so SSH password logins must stay enabled. Use a long,
 unique password, and consider `fail2ban` to slow down guessing on your SSH port.
@@ -86,8 +94,8 @@ from step 1.
 1. **check**: lint, typecheck, tests
 2. **build**: builds the `app` and `migrate` images and pushes them to GHCR
    (`ghcr.io/dingzhanjun/quick-pages-app` / `-migrate`, tagged with the commit SHA and `latest`)
-3. **deploy**: with `appleboy/ssh-action@v1`, writes `docker-compose.prod.yml` (and `.env.production`
-   from the `ENV_PRODUCTION` secret) into `~/quick-pages`, pulls that commit's
+3. **deploy**: with `appleboy/ssh-action@v1`, writes `docker-compose.prod.yml` into
+   `~/quick-pages` (settings in `.env.production` are left alone), pulls that commit's
    images (logging in to GHCR with the workflow's short-lived token, logging out right after) and
    runs `docker compose up -d`. Migrations run first; the job fails, printing the logs, if the app
    isn't healthy within 3 minutes. If migrations fail, the previous app version keeps running.
@@ -105,9 +113,6 @@ gh secret set VPS_HOST_FINGERPRINT --env production --body \
   "$(ssh-keygen -lf <(ssh-keyscan -t ecdsa -p <SSH_PORT> <VPS_IP> 2>/dev/null) | awk '{print $2}')"
 gh secret set VPS_PORT        --env production --body "<SSH_PORT>"
 gh variable set VPS_APP_DIR   --env production --body "quick-pages"
-# The app's settings: the whole .env.production file. Re-run after editing it; the next deploy
-# writes it to ~/quick-pages/.env.production (owner-only). Leave unset to manage the file by hand.
-gh secret set ENV_PRODUCTION  --env production < .env.production
 ```
 
 `VPS_HOST_FINGERPRINT` pins the server's host key, so a deploy can't be redirected to another
