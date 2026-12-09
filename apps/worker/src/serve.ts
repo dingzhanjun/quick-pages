@@ -18,8 +18,8 @@ export interface ServeEnv {
 
 interface ServeOptions {
   privateCache: boolean;
-  /** HTML appended to live pages' <body>; null for previews. */
-  reportLink: string | null;
+  /** Controls ("Top", "Report page") appended to live pages' <body>; null for previews. */
+  pageControls: string | null;
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -53,7 +53,7 @@ export async function serve(request: Request, env: ServeEnv): Promise<Response> 
   if (preview)
     return serveFile(request, env, preview.pageId, preview.deployId, slug, rest, {
       privateCache: true,
-      reportLink: null,
+      pageControls: null,
     });
 
   const entry = await env.PAGES.get<PageEntry>(slug, "json");
@@ -75,7 +75,7 @@ export async function serve(request: Request, env: ServeEnv): Promise<Response> 
   }
   return serveFile(request, env, entry.pageId, entry.deployId, slug, rest, {
     privateCache: Boolean(entry.password),
-    reportLink: env.APP_URL ? reportLinkHtml(env.APP_URL, slug) : null,
+    pageControls: env.APP_URL ? pageControlsHtml(env.APP_URL, slug) : null,
   });
 }
 
@@ -131,7 +131,7 @@ function fileResponse(
   request: Request,
   object: R2Object | R2ObjectBody,
   status: number,
-  { privateCache, reportLink }: ServeOptions,
+  { privateCache, pageControls }: ServeOptions,
 ): Response {
   const headers = withSecurityHeaders();
   object.writeHttpMetadata(headers);
@@ -159,33 +159,38 @@ function fileResponse(
   }
   if (request.method === "HEAD") return new Response(null, { status: responseStatus, headers });
 
-  if (isHtml && reportLink && responseStatus !== 206 && typeof HTMLRewriter !== "undefined") {
-    headers.delete("Content-Length"); // the body grows by the appended link
+  if (isHtml && pageControls && responseStatus !== 206 && typeof HTMLRewriter !== "undefined") {
+    headers.delete("Content-Length"); // the body grows by the appended controls
     const response = new Response(object.body, { status: responseStatus, headers });
     return new HTMLRewriter()
-      .on("body", { element: (body) => void body.append(reportLink, { html: true }) })
+      .on("body", { element: (body) => void body.append(pageControls, { html: true }) })
       .transform(response);
   }
   return new Response(object.body, { status: responseStatus, headers });
 }
 
-/** Small fixed link on every live page so visitors can report abuse. Our markup, not the owner's. */
-export function reportLinkHtml(appUrl: string, slug: string): string {
-  const href = `${appUrl.replace(/\/$/, "")}/report?page=${encodeURIComponent(slug)}`;
-  const style = [
-    "position:fixed",
-    "right:8px",
-    "bottom:8px",
-    "z-index:2147483647",
-    "font:12px/1.4 system-ui,sans-serif",
-    "color:#444",
-    "background:rgba(255,255,255,.92)",
-    "border:1px solid #ccc",
-    "border-radius:4px",
-    "padding:3px 8px",
-    "text-decoration:none",
-  ].join(";");
-  return `<a href="${escapeHtml(href)}" style="${style}" rel="nofollow noopener" target="_blank">Report page</a>`;
+/**
+ * Small fixed controls added to every live page: "↑ Top" and "Report page". Our markup, not the
+ * owner's, and script-free (hosted pages can't run JavaScript): "#" jumps to the top, and where CSS
+ * scroll-driven animations are supported the Top button stays hidden until the visitor scrolls.
+ * Class names are prefixed so they can't collide with the page's own styles.
+ */
+export function pageControlsHtml(appUrl: string, slug: string): string {
+  const reportHref = `${appUrl.replace(/\/$/, "")}/report?page=${encodeURIComponent(slug)}`;
+  const css = [
+    ".__qp-ctl{position:fixed;right:8px;bottom:8px;z-index:2147483647;display:flex;gap:6px;align-items:center}",
+    ".__qp-ctl a{font:12px/1.4 system-ui,sans-serif;color:#444;background:rgba(255,255,255,.92);border:1px solid #ccc;border-radius:4px;padding:3px 8px;text-decoration:none}",
+    ".__qp-ctl a:hover{background:#fff;color:#111}",
+    "@supports (animation-timeline: scroll()){.__qp-top{animation:__qp-show linear both;animation-timeline:scroll(root);animation-range:0 200px}" +
+      "@keyframes __qp-show{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}}",
+  ].join("");
+  return (
+    `<style>${css}</style>` +
+    `<div class="__qp-ctl">` +
+    `<a class="__qp-top" href="#" aria-label="Back to top">↑ Top</a>` +
+    `<a href="${escapeHtml(reportHref)}" rel="nofollow noopener" target="_blank">Report page</a>` +
+    `</div>`
+  );
 }
 
 /**

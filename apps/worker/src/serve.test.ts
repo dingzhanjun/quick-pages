@@ -1,6 +1,6 @@
 import { hashPagePassword, signPreviewGrant, type PageEntry } from "@quick-page/page-access";
 import { beforeEach, describe, expect, it } from "vitest";
-import { reportLinkHtml, serve, sitePath } from "./serve";
+import { pageControlsHtml, serve, sitePath } from "./serve";
 import { fakeKV, fakeR2 } from "./testing/fakes";
 
 const SECRET = "k".repeat(40);
@@ -248,10 +248,19 @@ describe("sitePath", () => {
   });
 });
 
-describe("reportLinkHtml", () => {
+describe("pageControlsHtml", () => {
+  const html = pageControlsHtml("https://levrallc.com/", "trip");
+
   it("links to the app's report form for the page", () => {
-    const html = reportLinkHtml("https://levrallc.com/", "trip");
     expect(html).toContain('href="https://levrallc.com/report?page=trip"');
-    expect(html).toContain("position:fixed");
+  });
+
+  it("adds a script-free back-to-top link", () => {
+    expect(html).toContain('<a class="__qp-top" href="#" aria-label="Back to top">');
+    expect(html).not.toMatch(/<script|on[a-z]+=/i);
+  });
+
+  it("only hides Top on scroll where CSS supports it", () => {
+    expect(html).toContain("@supports (animation-timeline: scroll())");
   });
 });
