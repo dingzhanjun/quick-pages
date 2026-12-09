@@ -9,7 +9,7 @@ import { LIFETIME_LABELS } from "@/lib/page-input";
 import { describeStatus } from "@/lib/page-status";
 import { requireUser } from "@/lib/session";
 
-export const metadata = { title: "Dashboard · quick-page" };
+export const metadata = { title: "Dashboard · levrapage" };
 
 export default function DashboardPage() {
   return (

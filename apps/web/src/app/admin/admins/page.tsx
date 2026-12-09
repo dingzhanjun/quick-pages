@@ -3,7 +3,7 @@ import { AdminsManager } from "@/components/admin/admins-manager";
 import { isListedAdmin, listAdmins } from "@/lib/admins";
 import { requireAdmin } from "@/lib/session";
 
-export const metadata = { title: "Admins · quick-page" };
+export const metadata = { title: "Admins · levrapage" };
 
 export default function AdminsPage() {
   return (

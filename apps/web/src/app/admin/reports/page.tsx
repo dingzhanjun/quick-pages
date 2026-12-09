@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { requireAdmin } from "@/lib/session";
 import { dismissReport, suspend, takeDown } from "../actions";
 
-export const metadata = { title: "Reports · quick-page" };
+export const metadata = { title: "Reports · levrapage" };
 
 export default function ReportsPage() {
   return (

@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
-export const metadata = { title: "New page · quick-page" };
+export const metadata = { title: "New page · levrapage" };
 
 export default function NewPagePage() {
   return (

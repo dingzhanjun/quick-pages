@@ -10,7 +10,7 @@ import { env } from "@/lib/env";
 import { requireAdmin } from "@/lib/session";
 import { approve, reject, suspend } from "./actions";
 
-export const metadata = { title: "Review queue · quick-page" };
+export const metadata = { title: "Review queue · levrapage" };
 
 export default function AdminPage() {
   return (

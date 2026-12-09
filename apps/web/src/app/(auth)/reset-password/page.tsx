@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
-export const metadata = { title: "Choose a new password · quick-page" };
+export const metadata = { title: "Choose a new password · levrapage" };
 
 export default function ResetPasswordPage() {
   return (

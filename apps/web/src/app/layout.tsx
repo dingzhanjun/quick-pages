@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "quick-page",
+  title: "levrapage",
   description: "Publish a static website from a ZIP file.",
 };
 

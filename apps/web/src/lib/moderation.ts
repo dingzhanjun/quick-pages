@@ -126,7 +126,7 @@ export async function takeDownPage(
   await deletePrefix(`uploads/${page.id}/`);
   if (notify) {
     await notifyOwner(page.ownerId, `Your page was removed: ${page.slug}`, {
-      text: `Your page "${page.slug}" was removed from quick-page.\n\nReason: ${reason}`,
+      text: `Your page "${page.slug}" was removed from levrapage.\n\nReason: ${reason}`,
     });
   }
 }
@@ -147,8 +147,8 @@ export async function suspendUser(userId: string, reason: string): Promise<void>
   for (const page of owned) await takeDownPage(page.id, reason, { notify: false });
   await sendEmail({
     to: target.email,
-    subject: "Your quick-page account was suspended",
-    text: `Your quick-page account was suspended and your pages were removed.\n\nReason: ${reason}`,
+    subject: "Your levrapage account was suspended",
+    text: `Your levrapage account was suspended and your pages were removed.\n\nReason: ${reason}`,
   }).catch((e) => console.error("[moderation] email failed", e));
 }
 

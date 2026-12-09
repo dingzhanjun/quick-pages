@@ -27,7 +27,7 @@ const AUTH_COOKIES = [
 export const COOKIE_PREFIX = secure ? "__Host-qp" : "qp";
 
 export const auth = betterAuth({
-  appName: "quick-page",
+  appName: "levrapage",
   baseURL: config.APP_URL,
   secret: config.BETTER_AUTH_SECRET,
   trustedOrigins: [config.APP_URL],
@@ -55,8 +55,8 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: "Reset your quick-page password",
-        text: `Hi ${user.name},\n\nSomeone asked to reset the password for your quick-page account. If it wasn't you, ignore this email.`,
+        subject: "Reset your levrapage password",
+        text: `Hi ${user.name},\n\nSomeone asked to reset the password for your levrapage account. If it wasn't you, ignore this email.`,
         action: { label: "Reset password", url },
       });
     },
@@ -68,8 +68,8 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: "Confirm your email for quick-page",
-        text: `Hi ${user.name},\n\nConfirm your email address to finish creating your quick-page account.`,
+        subject: "Confirm your email for levrapage",
+        text: `Hi ${user.name},\n\nConfirm your email address to finish creating your levrapage account.`,
         action: { label: "Confirm email", url },
       });
     },

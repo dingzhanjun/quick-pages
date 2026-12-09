@@ -8,7 +8,7 @@ import { isPlatformAdmin } from "@/lib/admins";
 import { requireAdmin } from "@/lib/session";
 import { suspend, unsuspend } from "../actions";
 
-export const metadata = { title: "Accounts · quick-page" };
+export const metadata = { title: "Accounts · levrapage" };
 
 const PAGE_SIZE = 200;
 const STATUSES = { normal: "Normal", suspended: "Suspended" } as const;

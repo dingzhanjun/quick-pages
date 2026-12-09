@@ -26,7 +26,7 @@ import {
   setPagePassword,
 } from "./actions";
 
-export const metadata = { title: "Page settings · quick-page" };
+export const metadata = { title: "Page settings · levrapage" };
 
 export default function PageDetailPage({ params }: PageProps<"/dashboard/pages/[pageId]">) {
   return (

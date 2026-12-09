@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { WithAuthConfig } from "@/components/auth/auth-config";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 
-export const metadata = { title: "Create account · quick-page" };
+export const metadata = { title: "Create account · levrapage" };
 
 export default function SignUpPage() {
   return (

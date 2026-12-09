@@ -122,7 +122,7 @@ export async function promoteAdmin(
   await db.update(user).set({ isAdmin: true }).where(eq(user.id, target.id));
   await sendEmail({
     to: target.email,
-    subject: "You're now a quick-page admin",
+    subject: "You're now a levrapage admin",
     text: "You can now review and publish pages, handle reports and manage admins.",
     action: { label: "Open the review queue", url: `${env().APP_URL}/admin` },
   }).catch((e) => console.error("[admin] email failed", e));

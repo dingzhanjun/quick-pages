@@ -25,7 +25,7 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   // Brevo transactional email. Without a key, emails are printed to the server log (development only).
   BREVO_API_KEY: isProductionRuntime ? z.string().min(1) : z.string().optional(),
-  EMAIL_FROM: z.string().default("quick-page <no-reply@levrapage.com>"),
+  EMAIL_FROM: z.string().default("levrapage <no-reply@levrapage.com>"),
   // Public origin of published pages (apps/worker): https://go.levrapage.com in production.
   PAGES_URL: z.url().default("http://localhost:8787"),
   // apps/worker's internal storage API; the secret must match the Worker's INTERNAL_API_SECRET.
