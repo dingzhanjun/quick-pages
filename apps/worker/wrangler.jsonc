@@ -9,8 +9,8 @@
   // Extracted, approved page files: sites/<slug>/<deployId>/...
   "r2_buckets": [{ "binding": "SITES", "bucket_name": "quick-page-sites" }],
   // slug -> { deployId, expiresAt, password info }. Written only by apps/web on approval.
-  // Production needs the namespace id: `npx wrangler kv namespace create PAGES` (see DEPLOY.md).
-  "kv_namespaces": [{ "binding": "PAGES" }],
+  // Production namespace (created with `npx wrangler kv namespace create PAGES`).
+  "kv_namespaces": [{ "binding": "PAGES", "id": "efa9011b1a4347e2972e89d675cbbf45" }],
   // Overridden locally in .dev.vars.
   "vars": { "APP_URL": "https://levrallc.com" },
 }
