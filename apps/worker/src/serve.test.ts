@@ -71,6 +71,32 @@ describe("serve", () => {
     expect((await get("/Bad_Slug/")).status).toBe(404);
   });
 
+  it("serves index.htm for folder addresses when there is no index.html", async () => {
+    await kv.kv.put(
+      "trip",
+      JSON.stringify({ pageId: PAGE, deployId: PENDING, expiresAt: null, password: null }),
+    );
+    await r2.bucket.delete(`sites/${PAGE}/${PENDING}/index.html`);
+    const put = (path: string, body: string) =>
+      r2.bucket.put(`sites/${PAGE}/${PENDING}/${path}`, body, {
+        httpMetadata: { contentType: "text/html" },
+      });
+    await put("index.htm", "<h1>Home htm</h1>");
+    await put("guide/index.htm", "<h1>Guide htm</h1>");
+    expect(await (await get("/trip/")).text()).toBe("<h1>Home htm</h1>");
+    const folder = await get("/trip/guide");
+    expect([folder.status, folder.headers.get("location")]).toEqual([301, "/trip/guide/"]);
+    expect(await (await get("/trip/guide/")).text()).toBe("<h1>Guide htm</h1>");
+  });
+
+  it("prefers index.html when both exist", async () => {
+    await publish();
+    await r2.bucket.put(`sites/${PAGE}/${LIVE}/index.htm`, "<h1>htm</h1>", {
+      httpMetadata: { contentType: "text/html" },
+    });
+    expect(await (await get("/trip/")).text()).toBe("<h1>Live</h1>");
+  });
+
   it("uses the site's own 404.html when it has one", async () => {
     await publish();
     await r2.bucket.put(`sites/${PAGE}/${LIVE}/404.html`, "<h1>Lost?</h1>", {

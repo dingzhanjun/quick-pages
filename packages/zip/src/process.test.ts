@@ -252,3 +252,51 @@ describe("isZip", () => {
     expect(isZip(new Uint8Array([0x50, 0x4b, 0x03]))).toBe(false);
   });
 });
+
+describe("processZip with several pages and stylesheets", () => {
+  it("accepts index.htm as the entry page", async () => {
+    const site = await process([{ name: "index.htm", data: "<h1>Home</h1>" }]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.htm"]);
+  });
+
+  it("accepts index.htm inside a single top-level folder", async () => {
+    const site = await process([
+      { name: "trip/index.htm", data: "<h1>Home</h1>" },
+      { name: "trip/about.htm", data: "<h1>About</h1>" },
+    ]);
+    expect(site.report.strippedRootFolder).toBe("trip");
+    expect(site.files.map((f) => f.path)).toEqual(["index.htm", "about.htm"]);
+  });
+
+  it("keeps several pages with stylesheets beside them and in sub-folders", async () => {
+    const site = await process([
+      {
+        name: "index.html",
+        data: '<link rel="stylesheet" href="style.css"><a href="guide/day1.html">Day 1</a>',
+      },
+      { name: "style.css", data: "body{color:navy}" },
+      {
+        name: "guide/day1.html",
+        data: '<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="css/day.css">',
+      },
+      { name: "guide/css/day.css", data: "h1{color:teal;background:url(../img/bg.png)}" },
+      { name: "guide/img/bg.png", data: new Uint8Array([137, 80, 78, 71]), deflate: false },
+    ]);
+    expect(site.files.map((f) => f.path)).toEqual([
+      "index.html",
+      "style.css",
+      "guide/day1.html",
+      "guide/css/day.css",
+      "guide/img/bg.png",
+    ]);
+    const day1 = text(site, "guide/day1.html");
+    expect(day1).toContain('href="../style.css"');
+    expect(day1).toContain('href="css/day.css"');
+    expect(text(site, "guide/css/day.css")).toBe("h1{color:teal;background:url(../img/bg.png)}");
+    expect(site.report.issues).toEqual([]);
+  });
+
+  it("still requires an entry page", async () => {
+    await expectZipError(process([{ name: "home.html", data: "x" }]), "NO_INDEX_HTML");
+  });
+});

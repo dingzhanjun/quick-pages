@@ -23,6 +23,8 @@ interface ServeOptions {
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// Entry page names, in order; mirrors INDEX_PAGES in packages/zip (which the upload check uses).
+const INDEX_PAGES = ["index.html", "index.htm"] as const;
 const PASSWORD_GRANT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Serves published pages: pages.levrallc.com/<slug>/<path>. */
@@ -90,25 +92,33 @@ async function serveFile(
   if (path === null) return notFound();
   const prefix = `sites/${pageId}/${deployId}/`;
 
-  let object: R2ObjectBody | R2Object | null;
+  // A folder address tries each entry page name in turn (index.html, then index.htm).
+  const isFolder = rest === "" || rest.endsWith("/");
+  const candidates = isFolder
+    ? INDEX_PAGES.map((name) => path.slice(0, -"index.html".length) + name)
+    : [path];
+
+  let object: R2ObjectBody | R2Object | null = null;
   try {
-    object = await env.SITES.get(prefix + path, {
-      onlyIf: request.headers,
-      range: request.headers,
-    });
+    for (const candidate of candidates) {
+      object = await env.SITES.get(prefix + candidate, {
+        onlyIf: request.headers,
+        range: request.headers,
+      });
+      if (object) break;
+    }
   } catch {
     return message(416, "Invalid range", "The requested range is not valid.");
   }
 
   if (!object) {
-    // "/slug/about" → "/slug/about/" when about/index.html exists, so relative links resolve.
+    // "/slug/about" → "/slug/about/" when about/ has an entry page, so relative links resolve.
     const last = path.split("/").at(-1) ?? "";
-    if (
-      !rest.endsWith("/") &&
-      !last.includes(".") &&
-      (await env.SITES.head(`${prefix}${path}/index.html`))
-    ) {
-      return redirect(`/${slug}/${rest}/`, 301);
+    if (!isFolder && !last.includes(".")) {
+      for (const name of INDEX_PAGES) {
+        if (await env.SITES.head(`${prefix}${path}/${name}`))
+          return redirect(`/${slug}/${rest}/`, 301);
+      }
     }
     const custom = await env.SITES.get(`${prefix}404.html`);
     if (custom) return fileResponse(request, custom, 404, options);

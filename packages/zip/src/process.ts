@@ -3,7 +3,7 @@ import { sanitizeStylesheet } from "./css";
 import { ZipError } from "./errors";
 import { sanitizeHtml } from "./html";
 import { DEFAULT_ZIP_LIMITS, type ZipLimits } from "./limits";
-import { detectRootFolder, isIgnoredPath } from "./paths";
+import { detectRootFolder, isIgnoredPath, isIndexPage } from "./paths";
 import { openZip } from "./read-zip";
 import { ReportBuilder, type SanitizerReport } from "./report";
 import { checkSvg } from "./svg";
@@ -43,10 +43,10 @@ export async function processZip(
     report.setStrippedRootFolder(root);
     const sitePath = (path: string) => (root ? path.slice(root.length + 1) : path);
 
-    if (!candidates.some((f) => sitePath(f.path) === "index.html")) {
+    if (!candidates.some((f) => isIndexPage(sitePath(f.path)))) {
       throw new ZipError(
         "NO_INDEX_HTML",
-        "The ZIP must contain an index.html file at the top level of the website.",
+        "The ZIP must contain an index.html (or index.htm) file at the top level of the website.",
       );
     }
 

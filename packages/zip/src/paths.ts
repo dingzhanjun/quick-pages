@@ -34,14 +34,21 @@ export function isIgnoredPath(path: string): boolean {
 
 /**
  * If the site files all live under one top-level folder (what macOS "Compress" produces) and
- * there is no index.html at the root, that folder is the site root. Returns the folder name.
+ * there is no index page at the root, that folder is the site root. Returns the folder name.
  */
 export function detectRootFolder(paths: readonly string[]): string | null {
-  if (paths.includes("index.html")) return null;
+  if (paths.some(isIndexPage)) return null;
   const first = paths[0]?.split("/")[0];
   if (!first) return null;
   const allInside = paths.every((p) => p.startsWith(`${first}/`));
   return allInside ? first : null;
+}
+
+/** Entry page names, in the order the Worker tries them for a folder address. */
+export const INDEX_PAGES = ["index.html", "index.htm"] as const;
+
+export function isIndexPage(path: string): boolean {
+  return (INDEX_PAGES as readonly string[]).includes(path);
 }
 
 /** Resolves a relative URL path against a file's folder; null if it escapes the site root. */
