@@ -5,7 +5,13 @@ import { submitReport } from "@/app/report/actions";
 import { Turnstile } from "@/components/turnstile";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
-export function ReportForm({ slug, turnstileSiteKey }: { slug: string; turnstileSiteKey: string }) {
+export function ReportForm({
+  slug,
+  turnstileSiteKey,
+}: {
+  slug: string;
+  turnstileSiteKey: string | null;
+}) {
   const [state, action, pending] = useActionState(submitReport, {});
   const [token, setToken] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -37,10 +43,12 @@ export function ReportForm({ slug, turnstileSiteKey }: { slug: string; turnstile
         <Input name="email" type="email" maxLength={200} autoComplete="email" />
       </Field>
       <input type="hidden" name="captcha" value={token ?? ""} />
-      <Turnstile siteKey={turnstileSiteKey} onToken={setToken} resetKey={resetKey} />
+      {turnstileSiteKey && (
+        <Turnstile siteKey={turnstileSiteKey} onToken={setToken} resetKey={resetKey} />
+      )}
       {state.message && <Alert tone="error">{state.message}</Alert>}
       <div>
-        <Button type="submit" disabled={pending || !token}>
+        <Button type="submit" disabled={pending || (Boolean(turnstileSiteKey) && !token)}>
           {pending ? "Sending…" : "Send report"}
         </Button>
       </div>

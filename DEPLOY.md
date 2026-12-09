@@ -52,8 +52,9 @@ The tunnel creates the DNS records itself. Remove any older `A` or `CNAME` recor
   that domain.
 - **Google OAuth** (Google Cloud Console → Credentials → OAuth client, type _Web application_):
   authorised redirect URI `https://levrallc.com/api/auth/callback/google`.
-- **Turnstile** (Cloudflare dashboard → Turnstile → Add widget): hostname `levrallc.com`, mode
-  _Managed_. Gives `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+- **Turnstile** (optional bot check, off by default): to turn it on, add a widget in the Cloudflare
+  dashboard → Turnstile (hostname `levrallc.com`, mode _Managed_) and set `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY`.
 
 ## 4. VPS (once)
 

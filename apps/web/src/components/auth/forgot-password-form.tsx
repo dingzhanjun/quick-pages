@@ -6,8 +6,8 @@ import { Alert, Button, Field, Input } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 import { useCaptcha } from "./use-captcha";
 
-export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
-  const captcha = useCaptcha();
+export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
+  const captcha = useCaptcha(turnstileSiteKey);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, setPending] = useState(false);
@@ -40,13 +40,15 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: str
       <Field label="Email">
         <Input name="email" type="email" required autoComplete="email" />
       </Field>
-      <Turnstile
-        siteKey={turnstileSiteKey}
-        onToken={captcha.setToken}
-        resetKey={captcha.resetKey}
-      />
+      {captcha.siteKey && (
+        <Turnstile
+          siteKey={captcha.siteKey}
+          onToken={captcha.setToken}
+          resetKey={captcha.resetKey}
+        />
+      )}
       {error && <Alert tone="error">{error}</Alert>}
-      <Button type="submit" disabled={pending || !captcha.token}>
+      <Button type="submit" disabled={pending || !captcha.ready}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>
     </form>

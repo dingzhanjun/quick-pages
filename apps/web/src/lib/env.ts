@@ -17,10 +17,6 @@ const BUILD_PLACEHOLDERS: Record<string, string> = {
 const isProductionRuntime =
   process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build";
 
-// Cloudflare's documented Turnstile test keys: always pass, for local development only.
-const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
-const TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA";
-
 const schema = z.object({
   APP_URL: z.url().default("http://localhost:3100"),
   DATABASE_URL: z.string().min(1),
@@ -42,12 +38,10 @@ const schema = z.object({
   // Per-user limits (admins are exempt).
   MAX_PAGES_PER_USER: z.coerce.number().int().positive().default(3),
   MAX_UPLOADS_PER_HOUR: z.coerce.number().int().positive().default(10),
-  TURNSTILE_SITE_KEY: isProductionRuntime
-    ? z.string().min(1)
-    : z.string().default(TURNSTILE_TEST_SITE_KEY),
-  TURNSTILE_SECRET_KEY: isProductionRuntime
-    ? z.string().min(1)
-    : z.string().default(TURNSTILE_TEST_SECRET),
+  // Optional Cloudflare Turnstile bot check on sign-up, sign-in, password reset and reports.
+  // Off when unset; set both keys to turn it on.
+  TURNSTILE_SITE_KEY: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

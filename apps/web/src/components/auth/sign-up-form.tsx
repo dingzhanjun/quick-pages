@@ -10,7 +10,7 @@ import { GoogleButton } from "./google-button";
 import { useCaptcha } from "./use-captcha";
 
 export function SignUpForm({ turnstileSiteKey, googleEnabled }: AuthConfig) {
-  const captcha = useCaptcha();
+  const captcha = useCaptcha(turnstileSiteKey);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -64,13 +64,15 @@ export function SignUpForm({ turnstileSiteKey, googleEnabled }: AuthConfig) {
             autoComplete="new-password"
           />
         </Field>
-        <Turnstile
-          siteKey={turnstileSiteKey}
-          onToken={captcha.setToken}
-          resetKey={captcha.resetKey}
-        />
+        {captcha.siteKey && (
+          <Turnstile
+            siteKey={captcha.siteKey}
+            onToken={captcha.setToken}
+            resetKey={captcha.resetKey}
+          />
+        )}
         {error && <Alert tone="error">{error}</Alert>}
-        <Button type="submit" disabled={pending || !captcha.token}>
+        <Button type="submit" disabled={pending || !captcha.ready}>
           {pending ? "Creating account…" : "Create account"}
         </Button>
       </form>

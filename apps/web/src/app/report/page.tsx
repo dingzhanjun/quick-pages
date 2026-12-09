@@ -24,5 +24,5 @@ async function Form({ searchParams }: { searchParams: PageProps<"/report">["sear
   await connection();
   const page = (await searchParams).page;
   const slug = typeof page === "string" ? page.slice(0, 60) : "";
-  return <ReportForm slug={slug} turnstileSiteKey={env().TURNSTILE_SITE_KEY} />;
+  return <ReportForm slug={slug} turnstileSiteKey={env().TURNSTILE_SITE_KEY ?? null} />;
 }

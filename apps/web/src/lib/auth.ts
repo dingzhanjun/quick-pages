@@ -106,8 +106,10 @@ export const auth = betterAuth({
     ),
   },
   plugins: [
-    // Bot protection on sign-up, sign-in and password reset (Cloudflare Turnstile).
-    captcha({ provider: "cloudflare-turnstile", secretKey: config.TURNSTILE_SECRET_KEY }),
+    // Optional bot check on sign-up, sign-in and password reset (Cloudflare Turnstile).
+    ...(config.TURNSTILE_SECRET_KEY
+      ? [captcha({ provider: "cloudflare-turnstile", secretKey: config.TURNSTILE_SECRET_KEY })]
+      : []),
     nextCookies(), // must be last
   ],
 });

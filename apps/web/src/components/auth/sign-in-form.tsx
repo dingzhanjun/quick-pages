@@ -12,7 +12,7 @@ import { useCaptcha } from "./use-captcha";
 
 export function SignInForm({ turnstileSiteKey, googleEnabled }: AuthConfig) {
   const router = useRouter();
-  const captcha = useCaptcha();
+  const captcha = useCaptcha(turnstileSiteKey);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -52,13 +52,15 @@ export function SignInForm({ turnstileSiteKey, googleEnabled }: AuthConfig) {
         <Field label="Password">
           <Input name="password" type="password" required autoComplete="current-password" />
         </Field>
-        <Turnstile
-          siteKey={turnstileSiteKey}
-          onToken={captcha.setToken}
-          resetKey={captcha.resetKey}
-        />
+        {captcha.siteKey && (
+          <Turnstile
+            siteKey={captcha.siteKey}
+            onToken={captcha.setToken}
+            resetKey={captcha.resetKey}
+          />
+        )}
         {error && <Alert tone="error">{error}</Alert>}
-        <Button type="submit" disabled={pending || !captcha.token}>
+        <Button type="submit" disabled={pending || !captcha.ready}>
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>

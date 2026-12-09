@@ -4,7 +4,8 @@ import { googleEnabled } from "@/lib/auth";
 import { env } from "@/lib/env";
 
 export interface AuthConfig {
-  turnstileSiteKey: string;
+  /** Null when Turnstile is turned off. */
+  turnstileSiteKey: string | null;
   googleEnabled: boolean;
 }
 
@@ -15,5 +16,5 @@ export async function WithAuthConfig({
   children: (config: AuthConfig) => ReactNode;
 }) {
   await connection();
-  return children({ turnstileSiteKey: env().TURNSTILE_SITE_KEY, googleEnabled });
+  return children({ turnstileSiteKey: env().TURNSTILE_SITE_KEY ?? null, googleEnabled });
 }
