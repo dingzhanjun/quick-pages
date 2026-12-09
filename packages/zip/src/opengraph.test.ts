@@ -1,8 +1,11 @@
 import { parse, serialize } from "parse5";
 import { describe, expect, it } from "vitest";
-import { addOpenGraph } from "./opengraph";
+import { addOpenGraph, extractDataImage } from "./opengraph";
 
 const PAGE = "https://pages.levrallc.com/trip/";
+// A real 1×1 PNG.
+const PNG_B64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 function og(html: string): string {
   const doc = parse(html);
@@ -31,9 +34,40 @@ describe("addOpenGraph", () => {
     );
   });
 
-  it("skips data: images and uses the next real image", () => {
-    const out = og('<img src="data:image/png;base64,AA"><img src="cover.png">');
-    expect(out).toContain('og:image" content="https://pages.levrallc.com/trip/cover.png"');
+  it("extracts an embedded first image into a file and uses it", () => {
+    const doc = parse(
+      `<title>T</title><img src="data:image/png;base64,${PNG_B64}"><img src="b.png">`,
+    );
+    const extracted = addOpenGraph(doc, PAGE);
+    expect(extracted?.path).toMatch(/^og-image-[0-9a-f]{12}\.png$/);
+    expect(extracted?.contentType).toBe("image/png");
+    expect(Buffer.from(extracted!.body).toString("base64")).toBe(PNG_B64);
+    const out = serialize(doc);
+    expect(out).toContain(`og:image" content="https://pages.levrallc.com/trip/${extracted!.path}"`);
+    expect(out).toContain(`src="data:image/png;base64,${PNG_B64}"`); // the page itself is unchanged
+  });
+
+  it("names extracted files by content, so the same image gets the same name", () => {
+    const a = extractDataImage(`data:image/png;base64,${PNG_B64}`);
+    const b = extractDataImage(`data:image/png;base64,${PNG_B64.slice(0, 20)}
+${PNG_B64.slice(20)}`);
+    expect(a?.path).toBe(b?.path);
+    expect(extractDataImage("data:image/jpg;base64,/9j/4AAQ")?.path).toMatch(/\.jpg$/);
+    expect(extractDataImage("data:image/jpg;base64,/9j/4AAQ")?.contentType).toBe("image/jpeg");
+  });
+
+  it.each([
+    ["SVG", "data:image/svg+xml;base64,PHN2Zy8+"],
+    ["not base64", "data:image/png,%89PNG"],
+    ["malformed base64", "data:image/png;base64,***"],
+    ["empty", "data:image/png;base64,"],
+    ["too large", `data:image/png;base64,${"A".repeat(7 * 1024 * 1024)}`],
+  ])("skips an unusable embedded image (%s) and uses the next one", (_label, src) => {
+    const doc = parse(`<img src="${src}"><img src="cover.png">`);
+    expect(addOpenGraph(doc, PAGE)).toBeNull();
+    expect(serialize(doc)).toContain(
+      'og:image" content="https://pages.levrallc.com/trip/cover.png"',
+    );
   });
 
   it("falls back to the first <h1> for the title", () => {
@@ -41,7 +75,7 @@ describe("addOpenGraph", () => {
   });
 
   it("uses a summary card and no og:image when there is no usable image", () => {
-    const out = og('<title>Text only</title><img src="data:image/png;base64,AA">');
+    const out = og('<title>Text only</title><img src="data:image/svg+xml;base64,PHN2Zy8+">');
     expect(out).not.toContain("og:image");
     expect(out).toContain('twitter:card" content="summary"');
   });

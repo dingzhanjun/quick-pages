@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { defaultTreeAdapter, html as parse5Html, type DefaultTreeAdapterTypes } from "parse5";
 
 type Document = DefaultTreeAdapterTypes.Document;
@@ -6,14 +7,33 @@ type Element = DefaultTreeAdapterTypes.Element;
 
 const { NS } = parse5Html;
 
+/** An image file extracted from an embedded (data:) <img>, to be published with the site. */
+export interface ExtractedImage {
+  path: string;
+  body: Uint8Array;
+  contentType: string;
+}
+
+/** Image types link-preview crawlers accept, with the file extension used when extracting. */
+const PREVIEW_IMAGE_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+};
+const MAX_PREVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
+
 /**
  * Adds Open Graph tags to a site's entry page so shared links get a title and preview image.
- * Runs after sanitizing, so every <img src> left is a local path. `pageUrl` is the page's public
- * address ending in "/" (e.g. https://pages.levrallc.com/trip/). Tags the owner already set win.
+ * Runs after sanitizing, so every <img src> left is local or an embedded data: image. `pageUrl` is
+ * the page's public address ending in "/" (e.g. https://pages.levrallc.com/trip/). Tags the owner
+ * already set win. If the first image is embedded, it is extracted to a file (returned, for the
+ * caller to publish) and used as the preview image; the page itself still embeds it.
  */
-export function addOpenGraph(document: Document, pageUrl: string): void {
+export function addOpenGraph(document: Document, pageUrl: string): ExtractedImage | null {
   const head = findFirst(document, (el) => el.tagName === "head");
-  if (!head) return;
+  if (!head) return null;
 
   const existing = new Set(
     findAll(head, (el) => el.tagName === "meta")
@@ -29,7 +49,8 @@ export function addOpenGraph(document: Document, pageUrl: string): void {
   const title =
     textOf(findFirst(head, (el) => el.tagName === "title")) ||
     textOf(findFirst(document, (el) => el.tagName === "h1" && el.namespaceURI === NS.HTML));
-  const image = firstImageUrl(document, pageUrl);
+  const preview = existing.has("og:image") ? null : findPreviewImage(document, pageUrl);
+  const image = preview?.url ?? null;
 
   add("property", "og:title", title);
   add("property", "og:type", "website");
@@ -44,23 +65,55 @@ export function addOpenGraph(document: Document, pageUrl: string): void {
     ]);
     defaultTreeAdapter.appendChild(head, meta);
   }
+  return preview?.extracted ?? null;
 }
 
-/** Absolute URL of the first <img> that points at a real file (data: URIs aren't usable by crawlers). */
-function firstImageUrl(document: Document, pageUrl: string): string | null {
+/**
+ * The first usable <img>: a file in the site, or an embedded image that can be extracted to one.
+ * Embedded images in unsupported formats (e.g. SVG), too large, or malformed are skipped.
+ */
+function findPreviewImage(
+  document: Document,
+  pageUrl: string,
+): { url: string; extracted: ExtractedImage | null } | null {
   for (const img of findAll(
     document,
     (el) => el.tagName === "img" && el.namespaceURI === NS.HTML,
   )) {
     const src = attr(img, "src")?.trim();
-    if (!src || /^data:/i.test(src)) continue;
+    if (!src) continue;
+    if (/^data:/i.test(src)) {
+      const extracted = extractDataImage(src);
+      if (extracted) return { url: new URL(extracted.path, pageUrl).toString(), extracted };
+      continue;
+    }
     try {
-      return new URL(src, pageUrl).toString();
+      return { url: new URL(src, pageUrl).toString(), extracted: null };
     } catch {
       continue;
     }
   }
   return null;
+}
+
+/** Decodes a base64 data: image into a file named after its content hash, or null if unusable. */
+export function extractDataImage(src: string): ExtractedImage | null {
+  const match = /^data:([^;,]+)((?:;[^;,]*)*);base64,(.*)$/i.exec(src.replace(/\s+/g, ""));
+  if (!match) return null;
+  const mediaType = match[1]!.toLowerCase();
+  const ext = PREVIEW_IMAGE_TYPES[mediaType];
+  if (!ext) return null;
+  const base64 = match[3]!;
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(base64) || base64.length * 0.75 > MAX_PREVIEW_IMAGE_BYTES)
+    return null;
+  const body = new Uint8Array(Buffer.from(base64, "base64"));
+  if (body.byteLength === 0) return null;
+  const hash = createHash("sha256").update(body).digest("hex").slice(0, 12);
+  return {
+    path: `og-image-${hash}.${ext}`,
+    body,
+    contentType: mediaType === "image/jpg" ? "image/jpeg" : mediaType,
+  };
 }
 
 function textOf(el: Element | null): string | null {

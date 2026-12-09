@@ -1,6 +1,6 @@
 import { html as parse5Html, parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { sanitizeInlineStyle, sanitizeStylesheet } from "./css";
-import { addOpenGraph } from "./opengraph";
+import { addOpenGraph, type ExtractedImage } from "./opengraph";
 import type { IssueSink } from "./report";
 import { classifyUrl, type UrlClass, type UrlContext } from "./urls";
 
@@ -69,11 +69,14 @@ export function sanitizeHtml(
   source: string,
   ctx: UrlContext,
   sink: IssueSink,
-  options: { openGraphUrl?: string } = {},
+  options: { openGraphUrl?: string; onExtractedImage?: (image: ExtractedImage) => void } = {},
 ): string {
   const document = parse(source);
   sanitizeChildren(document, ctx, sink);
-  if (options.openGraphUrl) addOpenGraph(document, options.openGraphUrl);
+  if (options.openGraphUrl) {
+    const extracted = addOpenGraph(document, options.openGraphUrl);
+    if (extracted) options.onExtractedImage?.(extracted);
+  }
   return serialize(document);
 }
 

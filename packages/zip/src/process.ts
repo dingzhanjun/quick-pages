@@ -56,6 +56,8 @@ export async function processZip(
     }
 
     const files: SiteFile[] = [];
+    // Preview images pulled out of embedded <img> tags on the entry page (see opengraph.ts).
+    const extracted: SiteFile[] = [];
     for (const { path: entryPath, entry } of candidates) {
       const path = sitePath(entryPath);
       const fileType = classifyFile(path);
@@ -74,6 +76,7 @@ export async function processZip(
           body = encode(
             sanitizeHtml(decode(raw), ctx, sink, {
               openGraphUrl: isIndexPage(path) ? options.pageUrl : undefined,
+              onExtractedImage: (image) => extracted.push(image),
             }),
           );
           break;
@@ -94,6 +97,9 @@ export async function processZip(
       files.push({ path, body, contentType: fileType.type.contentType });
     }
 
+    for (const image of extracted) {
+      if (!files.some((f) => f.path === image.path)) files.push(image);
+    }
     return {
       files,
       totalSize: files.reduce((sum, f) => sum + f.body.byteLength, 0),
@@ -118,16 +124,20 @@ export function processHtml(data: Uint8Array, options: ProcessOptions): Processe
     throw new ZipError("NOT_HTML", "That file is not an HTML page.");
   }
   const report = new ReportBuilder();
+  const extracted: SiteFile[] = [];
   const html = sanitizeHtml(
     decode(data),
     { file: "index.html", slug: options.slug },
     (rule, detail) => report.issue("index.html", rule, detail),
-    { openGraphUrl: options.pageUrl },
+    { openGraphUrl: options.pageUrl, onExtractedImage: (image) => extracted.push(image) },
   );
-  const body = encode(html);
+  const files: SiteFile[] = [
+    { path: "index.html", body: encode(html), contentType: "text/html; charset=utf-8" },
+  ];
+  files.push(...extracted);
   return {
-    files: [{ path: "index.html", body, contentType: "text/html; charset=utf-8" }],
-    totalSize: body.byteLength,
+    files,
+    totalSize: files.reduce((sum, f) => sum + f.body.byteLength, 0),
     report: report.build(),
   };
 }

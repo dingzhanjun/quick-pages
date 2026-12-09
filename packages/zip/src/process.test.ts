@@ -328,6 +328,30 @@ describe("Open Graph on entry pages", () => {
     expect(new TextDecoder().decode(site.files[0]!.body)).toContain('og:title" content="Solo"');
   });
 
+  it("publishes an embedded preview image as a file of the site", async () => {
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const zipSite = await processZip(
+      buildZip([
+        { name: "index.html", data: `<title>Z</title><img src="data:image/png;base64,${png}">` },
+      ]),
+      { slug: "trip", pageUrl },
+    );
+    const htmlSite = processHtml(
+      new TextEncoder().encode(`<img src="data:image/png;base64,${png}">`),
+      {
+        slug: "trip",
+        pageUrl,
+      },
+    );
+    for (const site of [zipSite, htmlSite]) {
+      const image = site.files.find((f) => f.path.startsWith("og-image-"));
+      expect(image?.contentType).toBe("image/png");
+      expect(text(site, "index.html")).toContain(`og:image" content="${pageUrl}${image!.path}"`);
+      expect(site.totalSize).toBe(site.files.reduce((n, f) => n + f.body.byteLength, 0));
+    }
+  });
+
   it("adds nothing without a pageUrl", async () => {
     const site = await process([INDEX]);
     expect(text(site, "index.html")).not.toContain("og:");
