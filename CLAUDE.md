@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **quick-page**: users upload a ZIP of a static, script-free website (or a single HTML file, published as `index.html`); an admin approves it; it is published at `pages.levrallc.com/<slug>/`. The app (sign-up, upload, dashboard, admin) runs at `levrallc.com`.
 
-`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases) and takes precedence over `README.md`, which is the original product proposal. All phases are implemented and the service is **live in production** (see "Production" below); `DEPLOY.md` is the step-by-step runbook.
+`PLAN.md` is the agreed implementation plan (decisions, data model, security model, phases, known limitations) and takes precedence over `docs/PROPOSAL.md`, the original product proposal. `README.md` is the public project overview. All phases are implemented and the service is **live in production** (see "Production" below); `DEPLOY.md` is the step-by-step runbook.
 
 ## Commands
 
@@ -49,7 +49,7 @@ pnpm --filter @quick-page/worker exec vitest run src/headers.test.ts -t "nosniff
 - `packages/zip` — pure TypeScript, imported by `apps/web` as source (`exports` points at `src/index.ts`, no build step). Entry points: `processZip(bytes, { slug })` and `processHtml(bytes, { slug })` (single HTML file → `index.html`, same sanitizer; `isZip()` picks between them by content) → `{ files, totalSize, report }`, or throw `ZipError` (with a user-safe message and a `code`) when the whole upload must be rejected. Pipeline: `read-zip.ts` validates the central directory before decompressing anything (yauzl, names decoded and checked by `paths.ts`) → hidden/OS junk dropped and a single top-level folder becomes the root; the root must have `index.html` or `index.htm` (`INDEX_PAGES`) → `content-types.ts` allowlist removes other files → `html.ts` (parse5, element allowlist) / `css.ts` (css-tree) sanitize and rewrite, `svg.ts` rejects unsafe standalone SVGs. With `pageUrl` set (the job passes `${PAGES_URL}/<slug>/`), `opengraph.ts` adds `og:title` (`<title>`, else first `<h1>`), `og:image` (the first usable `<img>` as an absolute URL; an embedded `data:` PNG/JPEG/GIF/WebP up to 5 MB is extracted to `og-image-<hash>.<ext>` at the site root and published with the site, while the page keeps embedding it), `og:url`, `og:type` and `twitter:card` to the **entry page only** (root `index.html`/`index.htm`, or a single uploaded HTML file), without overriding tags the owner set. Every URL goes through `urls.ts` `classifyUrl`, which reads URLs the way browsers do (strips control chars, treats `\` as `/`). Changes are recorded via `ReportBuilder` for the owner and reviewer. Tests build hostile ZIPs byte-by-byte with `src/testing/build-zip.ts`.
 - Lint: `apps/web` uses its own Next.js ESLint config; everything else uses the root `eslint.config.mjs`.
 
-## Decisions (supersede README.md)
+## Decisions (supersede docs/PROPOSAL.md)
 
 - Public sign-up; verified email required to upload; owners manage only their own pages.
 - Auth: Better Auth with email + password and Google OAuth; email via Brevo (transactional API, called with fetch in `src/lib/email.ts`). Not Auth.js.

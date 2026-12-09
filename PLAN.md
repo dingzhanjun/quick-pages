@@ -2,20 +2,24 @@
 
 Upload a ZIP of a static, script-free website (or a single HTML file) → admin approves → it is published at `pages.levrallc.com/<slug>/`.
 
+**Status: all phases are implemented and live** at `https://levrallc.com` and `https://pages.levrallc.com`. Operations are in `DEPLOY.md`, and the original product proposal is in `docs/PROPOSAL.md`.
+
 ## Decisions
 
-| Topic              | Decision                                                                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Users              | Public sign-up; verified email required to upload; owners manage only their own pages                                                                       |
-| Auth               | Email + password (verification, reset) and Google OAuth — Better Auth; emails via Brevo (transactional API); optional Turnstile (off by default) on sign-up |
-| App URL            | `levrallc.com` (`www` → apex redirect) — Next.js in Docker on a VPS, proxied by Cloudflare                                                                  |
-| Page URL           | `pages.levrallc.com/<slug>/` — owner-chosen slug, served by a Cloudflare Worker                                                                             |
-| Content            | Static only. **No JavaScript.** Uploaded JS is stripped automatically and the removals are shown to the reviewer and owner                                  |
-| External resources | None — every image/CSS/font must be in the ZIP. Exception: YouTube and Google Maps `<iframe>` embeds                                                        |
-| Approval           | Every upload, re-upload and slug rename needs approval. Single admin (the owner of the service)                                                             |
-| Access             | Public, with optional per-page password                                                                                                                     |
-| Lifetime           | Owner picks per page: 24h / 7d / 30d / until deleted; clock starts at approval                                                                              |
-| Limits             | ZIP uploads up to 50 MB; 3 pages per user and 100 MB unzipped per page to start (configurable); cap on pages pending review per user                        |
+| Topic              | Decision                                                                                                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Users              | Public sign-up; verified email required to upload; owners manage only their own pages                                                                                                                                                                             |
+| Auth               | Email + password (verification, reset) and Google OAuth via Better Auth; emails via Brevo (transactional API); built-in rate limiting (3 sign-ups / 10 s per IP); optional Cloudflare Turnstile, off by default                                                   |
+| App URL            | `levrallc.com` (`www` → apex redirect). Next.js in Docker on a VPS, reachable only through a Cloudflare Tunnel                                                                                                                                                    |
+| Page URL           | `pages.levrallc.com/<slug>/` — owner-chosen slug, served by a Cloudflare Worker                                                                                                                                                                                   |
+| Content            | Static only. **No JavaScript.** A ZIP (entry page `index.html` or `index.htm`; any number of pages and stylesheets) or a single HTML file (published as `index.html`). Uploaded JS is stripped automatically and the removals are shown to the reviewer and owner |
+| External resources | None — every image/CSS/font must be in the ZIP. Exception: YouTube and Google Maps `<iframe>` embeds                                                                                                                                                              |
+| Approval           | Every upload, re-upload and slug rename needs admin approval. Admins: confirmed accounts listed in `ADMIN_EMAILS`, plus accounts promoted on `/admin/admins`                                                                                                      |
+| Access             | Public, with optional per-page password                                                                                                                                                                                                                           |
+| Lifetime           | Owner picks per page: 24h / 7d / 30d / until deleted; clock starts at approval                                                                                                                                                                                    |
+| Limits             | Uploads (ZIP or HTML) up to 50 MB; 100 MB unzipped per page; 3 pages per user and 10 uploads per hour (`MAX_PAGES_PER_USER`, `MAX_UPLOADS_PER_HOUR`); admins exempt                                                                                               |
+| Settings           | Production `.env.production` lives only on the server; deploys never overwrite it                                                                                                                                                                                 |
+| Deploys            | App: GitHub Actions on push to `main` (test → build images to GHCR → `appleboy/ssh-action`). Worker: `wrangler deploy` by hand                                                                                                                                    |
 
 ## Architecture
 
@@ -33,7 +37,7 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 
 ### Data model (Postgres, Drizzle)
 
-- Auth tables managed by Better Auth (`user` gets an `isAdmin` flag).
+- Auth tables managed by Better Auth (`user` gets `isAdmin`, set when promoted on the Admins page, and `suspendedAt`).
 - `pages`: id, owner_id, slug (unique), description (required), live_deploy_id, pending_deploy_id, password_hash, password_version, lifetime, expires_at, status (`pending` / `live` / `expired` / `taken_down`), created_at.
 - `deploys`: id, page_id, slug (the address it was built for; differs from the page's while a rename is pending), original_filename, storage_prefix, file_count, total_size, sanitizer_report (JSON: what was removed/rewritten), status (`uploading` / `processing` / `failed` / `pending_review` / `approved` / `rejected` / `superseded`), review_note, reviewed_at, created_at.
 - `reports`: id, page_id, reason, reporter_email, created_at.
@@ -59,11 +63,24 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 5. **Worker** ✅ — slug → KV → R2 streaming, content types, directory → `index.html`, page's own `404.html`, expired / taken-down / not-found pages, CSP headers, password gate, preview route.
 6. **Owner dashboard** ✅ — list pages and statuses, upload / re-upload, preview, view sanitizer report and rejection reasons, rename slug, set password, set lifetime, delete.
 7. **Admin** ✅ — review queue with preview + sanitizer report, approve (flip KV pointer, set expiry, email owner) / reject with reason, reports inbox, takedown (delete KV entry and R2 objects), suspend user.
-8. **Lifecycle & limits** ✅ — per-user quotas, upload rate limits, pending-review cap, daily pg-boss cleanup of expired pages and superseded/rejected deploys.
-9. **Deploy** ✅ (prepared) — VPS runs `docker-compose.prod.yml`: Postgres, a one-shot `migrate` service, the app, and `cloudflared` (**Cloudflare Tunnel**, so no inbound ports, no origin certificates, and no way to bypass Cloudflare). `www` redirects to the apex in `next.config.ts`. Worker via `wrangler deploy` on custom domain `pages.levrallc.com`; R2 bucket + KV namespace; Brevo sender domain DNS records (SPF/DKIM); Google OAuth client; optional Turnstile widget; rate-limit rule on `/_qp/unlock/*`; nightly `pg_dump`. Step-by-step in `DEPLOY.md`.
+8. **Lifecycle & limits** ✅ — per-user quotas, upload rate limits (the pending-review cap is implied: one pending version per page), hourly pg-boss cleanup of expired pages, rejected/superseded deploys, stuck uploads and unconfirmed accounts.
+9. **Deploy** ✅ (live) — VPS runs `docker-compose.prod.yml`: Postgres, a one-shot `migrate` service, the app, and `cloudflared` (**Cloudflare Tunnel**, so no inbound ports, no origin certificates, and no way to bypass Cloudflare). `www` redirects to the apex in `next.config.ts`. Worker via `wrangler deploy` on custom domain `pages.levrallc.com`; R2 bucket + KV namespace; Brevo sender domain DNS records (SPF/DKIM); Google OAuth client; optional Turnstile widget; rate-limit rule on `/_qp/unlock/*`; nightly `pg_dump`. Step-by-step in `DEPLOY.md`.
+
+## Added after the original plan
+
+- **Single HTML upload**: a lone `.html` file is published as the page's `index.html`, with the same sanitizer.
+- **`index.htm`** is accepted as an entry page (the Worker falls back to it for folder addresses).
+- **Open Graph tags** on the entry page: `og:title` (from `<title>`, else the first `<h1>`), `og:image` (the first image as an absolute URL; an embedded `data:` image is extracted to `og-image-<hash>.<ext>`), `og:url`, `og:type`, `twitter:card`.
+- **Page controls**: live pages get a fixed "↑ Top" link (script-free, hidden near the top where CSS supports it) and a "Report page" link.
+- **Admin area**: Review queue, Reports, **Accounts** (Normal / Suspended filter, suspend / lift), **Admins** (promote / remove); `ADMIN_EMAILS` for the initial admins.
+- **Brevo** instead of Resend; **Cloudflare Tunnel** instead of Caddy with origin certificates; Turnstile made optional.
 
 ## Known limitations
 
 - KV is eventually consistent (up to ~60 s): approvals and deletions may take a minute to show. Takedowns also delete R2 objects so they stop immediately.
 - Renaming a slug breaks the old URL (no redirect); the old slug becomes free.
-- `pages.levrallc.com` shares the registrable domain with the app; approval makes abuse unlikely, but a separate domain would fully isolate reputation risk.
+- `pages.levrallc.com` shares the registrable domain with the app; approval makes abuse unlikely, but a separate domain for pages (candidates noted: `pageowl.page`, `pagebee.app`, `pageorca.com`) would fully isolate reputation risk.
+- Password-protected pages show no preview image in link previews (crawlers can't pass the password).
+- Entry page names are case-sensitive (`index.html` / `index.htm`, lowercase).
+- Open Graph tags apply to pages processed after the feature shipped; older pages get them on their next upload or rename.
+- Without Turnstile, sign-up relies on rate limiting and email confirmation; turn Turnstile on if bot sign-ups appear.
