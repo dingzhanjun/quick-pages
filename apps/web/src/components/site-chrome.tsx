@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { primaryActionColors } from "@/components/ui";
 import { getSession } from "@/lib/session";
 
 // The intro page (apps/landing). Fixed rather than an env var: the layout is prerendered at build time.
@@ -48,10 +49,7 @@ async function AccountNav() {
         <Link href="/sign-in" className="hover:underline">
           Sign in
         </Link>
-        <Link
-          href="/sign-up"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
-        >
+        <Link href="/sign-up" className={`rounded-md px-4 py-2 ${primaryActionColors}`}>
           Create account
         </Link>
       </>

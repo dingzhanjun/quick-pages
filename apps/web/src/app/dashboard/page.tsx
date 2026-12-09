@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
+import { primaryActionColors } from "@/components/ui";
 import { db } from "@/db";
 import { deploys, pages } from "@/db/schema";
 import { env } from "@/lib/env";
@@ -49,7 +50,7 @@ async function Dashboard() {
           {atLimit ? null : (
             <Link
               href="/dashboard/new"
-              className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+              className={`rounded-md px-4 py-2 text-sm font-medium ${primaryActionColors}`}
             >
               Upload a page
             </Link>

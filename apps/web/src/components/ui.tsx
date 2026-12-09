@@ -18,13 +18,16 @@ export function Input(props: ComponentProps<"input">) {
   );
 }
 
+/** Colors for the main action on a page (buttons and button-styled links). */
+export const primaryActionColors = "bg-brand text-white hover:bg-brand-hover";
+
 export function Button({
   variant = "primary",
   ...props
 }: ComponentProps<"button"> & { variant?: "primary" | "secondary" }) {
   const styles =
     variant === "primary"
-      ? "bg-neutral-900 text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
+      ? primaryActionColors
       : "border border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800";
   return (
     <button

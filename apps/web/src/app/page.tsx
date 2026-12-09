@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { primaryActionColors } from "@/components/ui";
 
 export default function Home() {
   return (
@@ -8,7 +9,7 @@ export default function Home() {
       <div className="flex gap-3">
         <Link
           href="/sign-up"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+          className={`rounded-md px-4 py-2 text-sm font-medium ${primaryActionColors}`}
         >
           Create an account
         </Link>

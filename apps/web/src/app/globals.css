@@ -5,6 +5,12 @@
   --foreground: #171717;
 }
 
+@theme {
+  /* The blue from the logo, for main actions. White text on it has 4.9:1 contrast. */
+  --color-brand: #4861f1;
+  --color-brand-hover: #3a50d9;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
