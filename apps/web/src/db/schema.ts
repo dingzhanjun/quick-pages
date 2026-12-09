@@ -64,8 +64,8 @@ export const pages = pgTable(
 
 /**
  * One uploaded ZIP for a page. Files live in R2 under `storagePrefix` (`sites/<pageId>/<deployId>/`,
- * keyed by page id so slug renames don't move files); the original ZIP is kept at
- * `uploads/<pageId>/<deployId>.zip`.
+ * keyed by page id so slug renames don't move files); the original upload is kept at
+ * `uploads/<pageId>/<deployId>` (the ZIP or single HTML file as uploaded).
  */
 export const deploys = pgTable(
   "deploys",

@@ -20,7 +20,7 @@ import { checkUploadRate } from "@/lib/quotas";
 import {
   deletePrefix,
   getObject,
-  originalZipKey,
+  originalUploadKey,
   siteFilesPrefix,
   unpublishPage,
 } from "@/lib/storage";
@@ -134,7 +134,7 @@ export async function requestRename(
   const source = await db.query.deploys.findFirst({ where: eq(deploys.id, sourceId) });
   if (!source) return { message: "Upload your page first, then rename it." };
 
-  const zip = await getObject(originalZipKey(page.id, source.id));
+  const zip = await getObject(originalUploadKey(page.id, source.id));
   const deployId = crypto.randomUUID();
   const path = uploadPath(deployId);
   await mkdir(dirname(path), { recursive: true });

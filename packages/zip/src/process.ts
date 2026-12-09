@@ -95,6 +95,42 @@ export async function processZip(
   }
 }
 
+/**
+ * Publishes a single uploaded HTML file as the site's index.html, with the same sanitizing as
+ * pages inside a ZIP. Images must be embedded (data: URIs); external ones are removed as usual.
+ */
+export function processHtml(data: Uint8Array, options: ProcessOptions): ProcessedSite {
+  const limits = options.limits ?? DEFAULT_ZIP_LIMITS;
+  if (data.byteLength > limits.maxExpandedBytes) {
+    throw new ZipError("EXPANDED_TOO_LARGE", "The HTML file is too large.");
+  }
+  // Binary files (images, PDFs, …) contain NUL bytes; real HTML never does.
+  if (data.byteLength === 0 || data.subarray(0, 8192).includes(0)) {
+    throw new ZipError("NOT_HTML", "That file is not an HTML page.");
+  }
+  const report = new ReportBuilder();
+  const html = sanitizeHtml(
+    decode(data),
+    { file: "index.html", slug: options.slug },
+    (rule, detail) => report.issue("index.html", rule, detail),
+  );
+  const body = encode(html);
+  return {
+    files: [{ path: "index.html", body, contentType: "text/html; charset=utf-8" }],
+    totalSize: body.byteLength,
+    report: report.build(),
+  };
+}
+
+/** ZIP files start with a local file header ("PK\x03\x04"), or "PK\x05\x06" when empty. */
+export function isZip(bytes: Uint8Array): boolean {
+  return (
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    ((bytes[2] === 0x03 && bytes[3] === 0x04) || (bytes[2] === 0x05 && bytes[3] === 0x06))
+  );
+}
+
 function decode(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes);
 }

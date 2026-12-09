@@ -37,8 +37,9 @@ export function siteFilesPrefix(pageId: string, deployId: string): string {
   return `sites/${pageId}/${deployId}/`;
 }
 
-export function originalZipKey(pageId: string, deployId: string): string {
-  return `uploads/${pageId}/${deployId}.zip`;
+/** The file exactly as uploaded (a ZIP or a single HTML file), kept for re-processing on rename. */
+export function originalUploadKey(pageId: string, deployId: string): string {
+  return `uploads/${pageId}/${deployId}`;
 }
 
 /** Makes `slug` serve the given deploy (KV is what the Worker reads). */

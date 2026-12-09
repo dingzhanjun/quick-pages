@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ZipError, type ZipErrorCode } from "./errors";
 import { DEFAULT_ZIP_LIMITS } from "./limits";
-import { processZip } from "./process";
+import { isZip, processHtml, processZip } from "./process";
 import { buildZip, type FixtureEntry } from "./testing/build-zip";
 
 const INDEX = { name: "index.html", data: "<!doctype html><title>Trip</title><p>Hello</p>" };
@@ -198,5 +198,57 @@ describe("processZip", () => {
       process([INDEX, { name: "lie.txt", data: "x".repeat(1000), declaredSize: 10 }]),
       "NOT_A_ZIP",
     );
+  });
+});
+
+describe("processHtml", () => {
+  const html = (s: string) => new TextEncoder().encode(s);
+
+  it("publishes a single file as a sanitized index.html", () => {
+    const site = processHtml(
+      html(
+        '<!doctype html><title>Trip</title><h1 onclick="x()">Hi</h1><img src="/a.png"><script>1</script>',
+      ),
+      { slug: "trip" },
+    );
+    expect(site.files.map((f) => [f.path, f.contentType])).toEqual([
+      ["index.html", "text/html; charset=utf-8"],
+    ]);
+    const out = new TextDecoder().decode(site.files[0]!.body);
+    expect(out).not.toMatch(/script|onclick/);
+    expect(out).toContain('src="/trip/a.png"');
+    expect(site.report.issueCounts).toMatchObject({
+      "script-removed": 1,
+      "event-handler-removed": 1,
+    });
+    expect(site.totalSize).toBe(site.files[0]!.body.byteLength);
+  });
+
+  it("keeps embedded data: images", () => {
+    const site = processHtml(html('<img src="data:image/png;base64,AA">'), { slug: "trip" });
+    expect(new TextDecoder().decode(site.files[0]!.body)).toContain("data:image/png;base64,AA");
+  });
+
+  it("rejects binary and empty files", () => {
+    expect(() =>
+      processHtml(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0]), { slug: "trip" }),
+    ).toThrow(ZipError);
+    expect(() => processHtml(new Uint8Array(), { slug: "trip" })).toThrow(/not an HTML page/);
+  });
+
+  it("enforces the size limit", () => {
+    const limits = { ...DEFAULT_ZIP_LIMITS, maxExpandedBytes: 10 };
+    expect(() => processHtml(html("<p>more than ten bytes</p>"), { slug: "trip", limits })).toThrow(
+      /too large/,
+    );
+  });
+});
+
+describe("isZip", () => {
+  it("recognizes ZIP signatures only", () => {
+    expect(isZip(buildZip([INDEX]))).toBe(true);
+    expect(isZip(new Uint8Array([0x50, 0x4b, 0x05, 0x06]))).toBe(true);
+    expect(isZip(new TextEncoder().encode("<!doctype html>"))).toBe(false);
+    expect(isZip(new Uint8Array([0x50, 0x4b, 0x03]))).toBe(false);
   });
 });

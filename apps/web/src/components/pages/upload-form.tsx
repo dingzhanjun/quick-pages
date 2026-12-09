@@ -62,7 +62,7 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
     const form = new FormData(event.currentTarget);
     const file = form.get("file");
     if (file instanceof File && file.size > maxZipMb * 1024 * 1024) {
-      return setError(`The ZIP file must be smaller than ${maxZipMb} MB.`);
+      return setError(`The file must be smaller than ${maxZipMb} MB.`);
     }
     setError(null);
     setProgress(0);
@@ -127,17 +127,18 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
         <span className="text-xs text-neutral-500">Counted from when the page is approved.</span>
       </fieldset>
 
-      <Field label={`Website ZIP file (up to ${maxZipMb} MB)`}>
+      <Field label={`ZIP file or single HTML file (up to ${maxZipMb} MB)`}>
         <input
           name="file"
           type="file"
-          accept=".zip,application/zip"
+          accept=".zip,.html,.htm,application/zip,text/html"
           required
           className="text-sm font-normal"
         />
         <span className="text-xs font-normal text-neutral-500">
-          Must contain an index.html. JavaScript is removed, and every image, stylesheet and font
-          must be inside the ZIP. YouTube and Google Maps embeds are allowed.
+          A ZIP must contain an index.html. A single HTML file becomes the page, so embed its images
+          in it. JavaScript is removed, and images, stylesheets and fonts from other websites are
+          removed too. YouTube and Google Maps embeds are allowed.
         </span>
       </Field>
 

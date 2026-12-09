@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { deploys, pages } from "@/db/schema";
 import type { PageLifetime } from "./page-input";
-import { deleteObject, deletePrefix, originalZipKey, publishPage } from "./storage";
+import { deleteObject, deletePrefix, originalUploadKey, publishPage } from "./storage";
 
 type Page = typeof pages.$inferSelect;
 type Deploy = typeof deploys.$inferSelect;
@@ -67,7 +67,7 @@ export async function deleteDeployFiles(deploy: Deploy): Promise<void> {
   await deletePrefix(deploy.storagePrefix).catch((e) =>
     console.error("[storage] cleanup failed", e),
   );
-  await deleteObject(originalZipKey(deploy.pageId, deploy.id)).catch((e) =>
+  await deleteObject(originalUploadKey(deploy.pageId, deploy.id)).catch((e) =>
     console.error("[storage] cleanup failed", e),
   );
 }

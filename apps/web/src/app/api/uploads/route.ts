@@ -7,6 +7,7 @@ import { enqueueProcessDeploy } from "@/jobs/boss";
 import { uploadPath } from "@/jobs/process-deploy";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
+import { isZip } from "@quick-page/zip";
 import { eq } from "drizzle-orm";
 import { newPageSchema, pageDescriptionSchema } from "@/lib/page-input";
 import { supersedePendingDeploy } from "@/lib/page-lifecycle";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
   if (declaredLength > MAX_REQUEST_BYTES)
-    return error(`The ZIP file must be smaller than ${MAX_ZIP_MB} MB.`, 413, "file");
+    return error(`The file must be smaller than ${MAX_ZIP_MB} MB.`, 413, "file");
 
   let form: FormData;
   try {
@@ -49,13 +50,16 @@ export async function POST(request: Request) {
 
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) {
-    return error("Choose a ZIP file to upload.", 400, "file");
+    return error("Choose a ZIP or HTML file to upload.", 400, "file");
   }
   if (file.size > UPLOAD_LIMITS.maxCompressedBytes) {
-    return error(`The ZIP file must be smaller than ${MAX_ZIP_MB} MB.`, 413, "file");
+    return error(`The file must be smaller than ${MAX_ZIP_MB} MB.`, 413, "file");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!looksLikeZip(bytes)) return error("That file is not a ZIP archive.", 400, "file");
+  // A ZIP of a whole site, or a single HTML page (published as index.html).
+  if (!isZip(bytes) && !/\.html?$/i.test(file.name)) {
+    return error("Upload a ZIP file or a single .html file.", 400, "file");
+  }
   const filename = file.name.slice(0, 255);
 
   const rateError = await checkUploadRate(session.user);
@@ -172,14 +176,4 @@ function fieldError(
 ) {
   const issue = zodError.issues[0];
   return error(issue?.message ?? "Invalid form", 400, field ?? issue?.path[0]?.toString());
-}
-
-/** ZIP files start with a local file header, or an end-of-central-directory record if empty. */
-function looksLikeZip(bytes: Uint8Array): boolean {
-  return (
-    bytes[0] === 0x50 &&
-    bytes[1] === 0x4b &&
-    (bytes[2] === 0x03 || bytes[2] === 0x05) &&
-    (bytes[3] === 0x04 || bytes[3] === 0x06)
-  );
 }

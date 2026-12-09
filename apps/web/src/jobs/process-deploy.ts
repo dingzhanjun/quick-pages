@@ -2,24 +2,24 @@ import "server-only";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
-import { processZip, ZipError } from "@quick-page/zip";
+import { isZip, processHtml, processZip, ZipError } from "@quick-page/zip";
 import { db } from "@/db";
 import { deploys, user } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { deleteDeployFiles } from "@/lib/page-lifecycle";
-import { originalZipKey, putObject } from "@/lib/storage";
+import { originalUploadKey, putObject } from "@/lib/storage";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
 const UPLOAD_CONCURRENCY = 8;
 
 export function uploadPath(deployId: string): string {
-  return join(env().UPLOAD_DIR, `${deployId}.zip`);
+  return join(env().UPLOAD_DIR, `${deployId}.upload`);
 }
 
 /**
- * Turns an uploaded ZIP into stored, sanitized site files and puts the deploy in the review queue.
- * Rejected ZIPs fail immediately with a message for the owner; infrastructure errors are thrown
+ * Turns an upload (a ZIP, or a single HTML file) into stored, sanitized site files and puts the deploy in the review queue.
+ * Rejected uploads fail immediately with a message for the owner; infrastructure errors are thrown
  * so pg-boss retries, and `isLastAttempt` marks the deploy failed instead.
  */
 export async function processDeploy(deployId: string, isLastAttempt: boolean): Promise<void> {
@@ -44,7 +44,9 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
 
     let site;
     try {
-      site = await processZip(zip, { slug: row.slug, limits: UPLOAD_LIMITS });
+      const options = { slug: row.slug, limits: UPLOAD_LIMITS };
+      // A ZIP of a whole site, or a single HTML file published as index.html.
+      site = isZip(zip) ? await processZip(zip, options) : processHtml(zip, options);
     } catch (error) {
       if (!(error instanceof ZipError)) throw error;
       await markFailed(deployId, error.message);
@@ -52,7 +54,11 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
       return;
     }
 
-    await putObject(originalZipKey(row.pageId, deployId), zip, "application/zip");
+    await putObject(
+      originalUploadKey(row.pageId, deployId),
+      zip,
+      isZip(zip) ? "application/zip" : "text/html; charset=utf-8",
+    );
     await forEachConcurrently(site.files, UPLOAD_CONCURRENCY, (file) =>
       putObject(`${row.storagePrefix}${file.path}`, file.body, file.contentType),
     );

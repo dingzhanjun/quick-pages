@@ -8,7 +8,8 @@ export type ZipErrorCode =
   | "SYMLINK"
   | "ENCRYPTED"
   | "DUPLICATE_PATH"
-  | "NO_INDEX_HTML";
+  | "NO_INDEX_HTML"
+  | "NOT_HTML";
 
 /** A ZIP that must be rejected as a whole. `message` is safe to show to the uploader. */
 export class ZipError extends Error {

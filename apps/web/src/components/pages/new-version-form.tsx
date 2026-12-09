@@ -28,7 +28,7 @@ export function NewVersionForm({
     form.set("pageId", pageId);
     const file = form.get("file");
     if (file instanceof File && file.size > maxZipMb * 1024 * 1024) {
-      return setResult({ ok: false, message: `The ZIP file must be smaller than ${maxZipMb} MB.` });
+      return setResult({ ok: false, message: `The file must be smaller than ${maxZipMb} MB.` });
     }
     setResult(null);
     setProgress(0);
@@ -50,11 +50,11 @@ export function NewVersionForm({
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <DescriptionField value={description} onChange={setDescription} />
-      <Field label={`Website ZIP file (up to ${maxZipMb} MB)`}>
+      <Field label={`ZIP file or single HTML file (up to ${maxZipMb} MB)`}>
         <input
           name="file"
           type="file"
-          accept=".zip,application/zip"
+          accept=".zip,.html,.htm,application/zip,text/html"
           required
           className="text-sm font-normal"
         />

@@ -121,7 +121,7 @@ async function failStuckDeploys(now: Date): Promise<number> {
   return stuck.length;
 }
 
-/** ZIPs waiting in UPLOAD_DIR are normally deleted by the job; sweep anything left behind. */
+/** Uploads waiting in UPLOAD_DIR are normally deleted by the job; sweep anything left behind. */
 async function removeStaleTempFiles(now: Date): Promise<number> {
   const dir = env().UPLOAD_DIR;
   let names: string[];
@@ -132,7 +132,7 @@ async function removeStaleTempFiles(now: Date): Promise<number> {
   }
   let removed = 0;
   for (const name of names) {
-    if (!name.endsWith(".zip")) continue;
+    if (!name.endsWith(".upload")) continue;
     const path = join(dir, name);
     const info = await stat(path).catch(() => null);
     if (info && now.getTime() - info.mtimeMs > STUCK_PROCESSING_MS) {

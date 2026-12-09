@@ -1,4 +1,11 @@
 export { ZipError, type ZipErrorCode } from "./errors";
 export { DEFAULT_ZIP_LIMITS, type ZipLimits } from "./limits";
-export { processZip, type ProcessedSite, type ProcessOptions, type SiteFile } from "./process";
+export {
+  isZip,
+  processHtml,
+  processZip,
+  type ProcessedSite,
+  type ProcessOptions,
+  type SiteFile,
+} from "./process";
 export type { RemovedFile, SanitizerIssue, SanitizerReport, SanitizerRule } from "./report";

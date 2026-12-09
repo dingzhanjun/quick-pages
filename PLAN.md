@@ -1,6 +1,6 @@
 # quick-page — Implementation Plan
 
-Upload a ZIP of a static, script-free website → admin approves → it is published at `pages.levrallc.com/<slug>/`.
+Upload a ZIP of a static, script-free website (or a single HTML file) → admin approves → it is published at `pages.levrallc.com/<slug>/`.
 
 ## Decisions
 
