@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         height={108}
         priority
         unoptimized
-        className="h-16 w-auto self-start rounded-xl p-1 dark:bg-neutral-100"
+        className="h-16 w-auto self-center rounded-xl p-1 dark:bg-neutral-100"
       />
       {children}
     </main>
