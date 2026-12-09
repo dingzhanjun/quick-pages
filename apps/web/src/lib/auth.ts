@@ -4,9 +4,10 @@ import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { captcha } from "better-auth/plugins";
+import { captcha, customSession } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { isPlatformAdmin } from "./admins";
 import { sendEmail } from "./email";
 import { env } from "./env";
 
@@ -110,6 +111,13 @@ export const auth = betterAuth({
     ...(config.TURNSTILE_SECRET_KEY
       ? [captcha({ provider: "cloudflare-turnstile", secretKey: config.TURNSTILE_SECRET_KEY })]
       : []),
+    // Effective admin status (ADMIN_EMAILS or the is_admin flag; see lib/admins.ts), so every
+    // session.user.isAdmin check uses the same rule.
+    customSession(async ({ user, session }) => {
+      // `isAdmin` is one of our additionalFields: present at runtime, but not in this plugin's type.
+      const stored = user as typeof user & { isAdmin: boolean };
+      return { user: { ...user, isAdmin: isPlatformAdmin(stored) }, session };
+    }),
     nextCookies(), // must be last
   ],
 });

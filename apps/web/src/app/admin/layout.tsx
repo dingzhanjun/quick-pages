@@ -16,6 +16,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <Link href="/admin/users" className="underline">
           Suspended accounts
         </Link>
+        <Link href="/admin/admins" className="underline">
+          Admins
+        </Link>
       </nav>
       {children}
     </main>

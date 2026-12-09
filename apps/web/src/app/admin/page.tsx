@@ -5,6 +5,7 @@ import { ActionButton, ReasonForm } from "@/components/admin/forms";
 import { ReportView } from "@/components/pages/report";
 import { db } from "@/db";
 import { deploys } from "@/db/schema";
+import { isPlatformAdmin } from "@/lib/admins";
 import { env } from "@/lib/env";
 import { requireAdmin } from "@/lib/session";
 import { approve, reject, suspend } from "./actions";
@@ -73,7 +74,7 @@ async function ReviewQueue() {
                   label="Reject"
                   placeholder="What needs to change before this can be approved?"
                 />
-                {!page.owner.isAdmin && (
+                {!isPlatformAdmin(page.owner) && (
                   <ReasonForm
                     action={suspend.bind(null, page.ownerId)}
                     label="Suspend owner"

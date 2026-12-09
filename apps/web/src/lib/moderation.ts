@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { deploys, pages, reports, session, user } from "@/db/schema";
+import { isPlatformAdmin, listAdmins } from "./admins";
 import { sendEmail } from "./email";
 import { env } from "./env";
 import {
@@ -134,7 +135,8 @@ export async function takeDownPage(
 export async function suspendUser(userId: string, reason: string): Promise<void> {
   const target = await db.query.user.findFirst({ where: eq(user.id, userId) });
   if (!target) throw new ModerationError("User not found.");
-  if (target.isAdmin) throw new ModerationError("Admins can't be suspended. Revoke admin first.");
+  if (isPlatformAdmin(target))
+    throw new ModerationError("Admins can't be suspended. Remove their admin rights first.");
 
   await db.update(user).set({ suspendedAt: new Date() }).where(eq(user.id, userId));
   await db.delete(session).where(eq(session.userId, userId));
@@ -166,7 +168,7 @@ export async function createReport(
   });
   if (!page) return false;
   await db.insert(reports).values({ pageId: page.id, reason, reporterEmail });
-  const admins = await db.select({ email: user.email }).from(user).where(eq(user.isAdmin, true));
+  const admins = await listAdmins();
   for (const admin of admins) {
     await sendEmail({
       to: admin.email,

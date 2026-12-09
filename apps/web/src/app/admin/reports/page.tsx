@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ActionButton, ReasonForm } from "@/components/admin/forms";
 import { db } from "@/db";
 import { reports } from "@/db/schema";
+import { isPlatformAdmin } from "@/lib/admins";
 import { env } from "@/lib/env";
 import { requireAdmin } from "@/lib/session";
 import { dismissReport, suspend, takeDown } from "../actions";
@@ -78,7 +79,7 @@ async function ReportsInbox() {
                     danger
                   />
                 )}
-                {!page.owner.isAdmin && !page.owner.suspendedAt && (
+                {!isPlatformAdmin(page.owner) && !page.owner.suspendedAt && (
                   <ReasonForm
                     action={suspend.bind(null, page.ownerId)}
                     label="Suspend owner"

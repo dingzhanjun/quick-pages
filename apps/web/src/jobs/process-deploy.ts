@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
 import { isZip, processHtml, processZip, ZipError } from "@quick-page/zip";
 import { db } from "@/db";
-import { deploys, user } from "@/db/schema";
+import { deploys } from "@/db/schema";
+import { listAdmins } from "@/lib/admins";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { deleteDeployFiles } from "@/lib/page-lifecycle";
@@ -101,7 +102,7 @@ async function markFailed(deployId: string, reason: string): Promise<void> {
 
 async function notifyAdmins(slug: string, description: string): Promise<void> {
   try {
-    const admins = await db.select({ email: user.email }).from(user).where(eq(user.isAdmin, true));
+    const admins = await listAdmins();
     for (const admin of admins) {
       await sendEmail({
         to: admin.email,
