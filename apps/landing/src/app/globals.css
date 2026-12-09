@@ -5,7 +5,6 @@
   --rule: #c7cfda;
   /* From the logo: cyan highlight, blue for hover. */
   --mark: #49c5e9;
-  --mark-ink: #111d2d;
   --blue: #4861f1;
   --logo-tile: transparent;
   --surface: #ffffff;
@@ -181,7 +180,7 @@ h2 {
   padding: 0 0.12em 0.04em;
   margin-left: 0.04em;
   background: var(--mark);
-  color: var(--mark-ink);
+  color: var(--slate); /* same grey as the go.levrapage.com/ part */
   border-radius: 0.08em;
 }
 
