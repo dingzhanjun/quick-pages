@@ -7,7 +7,7 @@ import { enqueueProcessDeploy } from "@/jobs/boss";
 import { uploadPath } from "@/jobs/process-deploy";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { isZip } from "@quick-page/zip";
+import { isZip, looksLikeHtml } from "@quick-page/zip";
 import { eq } from "drizzle-orm";
 import { newPageSchema, pageDescriptionSchema } from "@/lib/page-input";
 import { supersedePendingDeploy } from "@/lib/page-lifecycle";
@@ -56,8 +56,9 @@ export async function POST(request: Request) {
     return error(`The file must be smaller than ${MAX_ZIP_MB} MB.`, 413, "file");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // A ZIP of a whole site, or a single HTML page (published as index.html).
-  if (!isZip(bytes) && !/\.html?$/i.test(file.name)) {
+  // A ZIP of a whole site, or a single HTML page (published as index.html whatever its name;
+  // a file without .html is accepted when its content is HTML).
+  if (!isZip(bytes) && !/\.html?$/i.test(file.name) && !looksLikeHtml(bytes)) {
     return error("Upload a ZIP file or a single .html file.", 400, "file");
   }
   const filename = file.name.slice(0, 255);

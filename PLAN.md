@@ -81,6 +81,6 @@ Monorepo (pnpm workspaces): `apps/web` (Next.js), `apps/worker` (Cloudflare Work
 - Renaming a slug breaks the old URL (no redirect); the old slug becomes free.
 - `go.levrapage.com` shares the registrable domain with the app; approval makes abuse unlikely, but a separate domain for pages (candidates noted: `pageowl.page`, `pagebee.app`, `pageorca.com`) would fully isolate reputation risk.
 - Password-protected pages show no preview image in link previews (crawlers can't pass the password).
-- Entry page names are case-sensitive (`index.html` / `index.htm`, lowercase).
+- Entry page names are case-sensitive (`index.html` / `index.htm`, lowercase). Exception: when a ZIP has no index page and only one HTML file at the top level, that file is published as `index.html` whatever its name. A single uploaded HTML file is always published as `index.html`.
 - Open Graph tags apply to pages processed after the feature shipped; older pages get them on their next upload or rename.
 - Without Turnstile, sign-up relies on rate limiting and email confirmation; turn Turnstile on if bot sign-ups appear.

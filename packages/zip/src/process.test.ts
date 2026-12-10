@@ -26,6 +26,64 @@ function text(site: Awaited<ReturnType<typeof processZip>>, path: string): strin
 }
 
 describe("processZip", () => {
+  it.each(["Index.html", "INDEX.HTM", "my-site/index.HTML"])(
+    "publishes the only HTML file %s as index.html",
+    async (name) => {
+      const site = await process([
+        { name, data: INDEX.data },
+        { name: name.includes("/") ? "my-site/style.css" : "style.css", data: "p{color:red}" },
+      ]);
+      expect(site.files.map((f) => f.path).sort()).toEqual(["index.html", "style.css"]);
+      expect(site.report.renamedEntryPage).toBe(name.replace("my-site/", ""));
+    },
+  );
+
+  it("publishes an extensionless index file as index.html when it contains HTML", async () => {
+    const site = await process([{ name: "index", data: INDEX.data }]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.html"]);
+    expect(text(site, "index.html")).toContain("<title>Trip</title>");
+    expect(site.report.renamedEntryPage).toBe("index");
+  });
+
+  it("still rejects an extensionless index file that isn't HTML", async () => {
+    await expectZipError(process([{ name: "index", data: "just some notes" }]), "NO_INDEX_HTML");
+  });
+
+  it("publishes the only HTML file as index.html whatever it's called", async () => {
+    const site = await process([
+      { name: "my-site/trip.html", data: INDEX.data },
+      { name: "my-site/img/a.png", data: "png" },
+    ]);
+    expect(site.files.map((f) => f.path).sort()).toEqual(["img/a.png", "index.html"]);
+    expect(site.report.renamedEntryPage).toBe("trip.html");
+  });
+
+  it("still rejects a single HTML file that sits in a subfolder", async () => {
+    await expectZipError(
+      process([
+        { name: "pages/trip.html", data: INDEX.data },
+        { name: "style.css", data: "p{}" },
+      ]),
+      "NO_INDEX_HTML",
+    );
+  });
+
+  it("still rejects several HTML files without an index page", async () => {
+    await expectZipError(
+      process([
+        { name: "Index.html", data: INDEX.data },
+        { name: "about.html", data: INDEX.data },
+      ]),
+      "NO_INDEX_HTML",
+    );
+  });
+
+  it("keeps a proper index.html and leaves other index-like names alone", async () => {
+    const site = await process([INDEX, { name: "Index.htm", data: INDEX.data }]);
+    expect(site.files.map((f) => f.path).sort()).toEqual(["Index.htm", "index.html"]);
+    expect(site.report.renamedEntryPage).toBeUndefined();
+  });
+
   it("publishes a simple site with content types", async () => {
     const site = await process([
       INDEX,
@@ -111,8 +169,7 @@ describe("processZip", () => {
     ]);
   });
 
-  it("requires index.html at the site root", async () => {
-    await expectZipError(process([{ name: "about.html", data: "x" }]), "NO_INDEX_HTML");
+  it("requires index.html at the site root when there are several pages", async () => {
     await expectZipError(
       process([
         { name: "a/index.html", data: "x" },
@@ -296,8 +353,19 @@ describe("processZip with several pages and stylesheets", () => {
     expect(site.report.issues).toEqual([]);
   });
 
-  it("still requires an entry page", async () => {
-    await expectZipError(process([{ name: "home.html", data: "x" }]), "NO_INDEX_HTML");
+  it("still requires an entry page when there are several pages", async () => {
+    await expectZipError(
+      process([
+        { name: "home.html", data: "x" },
+        { name: "about.html", data: "x" },
+      ]),
+      "NO_INDEX_HTML",
+    );
+  });
+
+  it("uses a lone page as the entry page whatever it's called", async () => {
+    const site = await process([{ name: "home.html", data: INDEX.data }]);
+    expect(site.files.map((f) => f.path)).toEqual(["index.html"]);
   });
 });
 

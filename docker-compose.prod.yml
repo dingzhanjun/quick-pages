@@ -46,6 +46,13 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/dingzhanjun/quick-pages}-landing:${IMAGE_TAG:-latest}
     build: { context: ., target: landing }
     restart: unless-stopped
+    # Only what the contact form needs, not the app's other secrets. Messages go to CONTACT_EMAIL,
+    # else the first address in ADMIN_EMAILS.
+    environment:
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
 
   # Cloudflare Tunnel: the only way in. It connects out to Cloudflare, so the server publishes
   # no ports and nothing can be reached except through Cloudflare. Public hostnames

@@ -136,9 +136,10 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
           className="text-sm font-normal"
         />
         <span className="text-xs font-normal text-neutral-500">
-          A ZIP must contain an index.html. A single HTML file becomes the page, so embed its images
-          in it. JavaScript is removed, and images, stylesheets and fonts from other websites are
-          removed too. YouTube and Google Maps embeds are allowed.
+          A ZIP needs an index.html, or just one HTML page. A single HTML file becomes the page
+          whatever its name, so embed its images in it. JavaScript is removed, and images,
+          stylesheets and fonts from other websites are removed too. YouTube and Google Maps embeds
+          are allowed.
         </span>
       </Field>
 

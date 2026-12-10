@@ -17,19 +17,21 @@ const RULE_LABELS: Record<SanitizerRule, string> = {
 export function ReportView({ report }: { report: SanitizerReport }) {
   const counts = Object.entries(report.issueCounts) as [SanitizerRule, number][];
   const changes = counts.filter(([rule]) => rule !== "path-rewritten");
-  if (report.removedFiles.length === 0 && changes.length === 0) {
-    return (
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Nothing needed to be removed.
-      </p>
-    );
-  }
+  const nothingRemoved = report.removedFiles.length === 0 && changes.length === 0;
   return (
     <div className="flex flex-col gap-3 text-sm">
       {report.strippedRootFolder && (
         <p className="text-neutral-600 dark:text-neutral-400">
           Used the folder “{report.strippedRootFolder}” as the website.
         </p>
+      )}
+      {report.renamedEntryPage && (
+        <p className="text-neutral-600 dark:text-neutral-400">
+          Published “{report.renamedEntryPage}” as index.html, the page&apos;s start page.
+        </p>
+      )}
+      {nothingRemoved && (
+        <p className="text-neutral-600 dark:text-neutral-400">Nothing needed to be removed.</p>
       )}
       {changes.length > 0 && (
         <ul className="list-disc pl-5">

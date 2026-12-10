@@ -1,5 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { ContactForm } from "./contact-form";
+import { CopyButton } from "./copy-button";
 
 const APP_URL = "https://app.levrapage.com";
 const SIGN_UP = `${APP_URL}/sign-up`;
@@ -8,7 +11,33 @@ const SIGN_IN = `${APP_URL}/sign-in`;
 // Example addresses that take turns in the hero (CSS animation, see globals.css).
 const EXAMPLE_SLUGS = ["your-page", "lisa-cv", "bake-sale", "trip-2026"];
 
-const STEPS = [
+// Prompts for AI assistants that already fit the rules for hosted pages: one HTML file with the
+// CSS inside, no JavaScript, nothing loaded from other websites.
+const PROMPTS = [
+  {
+    title: "A personal page",
+    text: "Make a one-page personal website for me in a single HTML file, with the CSS inside it. Include my name, a short bio, my skills and a way to contact me by email. Use a clean, modern design. No JavaScript, and no images or fonts from other websites.",
+  },
+  {
+    title: "An event invitation",
+    text: "Make a one-page invitation for my birthday party in a single HTML file, with the CSS inside it. Include the date, time, address, a short welcome message and what to bring. Make it bright and fun. No JavaScript, and no images or fonts from other websites.",
+  },
+  {
+    title: "A small business",
+    text: "Make a one-page website for my bakery in a single HTML file, with the CSS inside it. Include what we sell with prices, opening hours, the address and a phone number. Make it warm and inviting. No JavaScript, and no images or fonts from other websites.",
+  },
+];
+
+const STEPS: { title: string; body: ReactNode }[] = [
+  {
+    title: "Make",
+    body: (
+      <>
+        No website yet? Ask ChatGPT, or any AI assistant, with a simple prompt (see the examples
+        below). Save its answer as <code>index.html</code>.
+      </>
+    ),
+  },
   {
     title: "Upload",
     body: (
@@ -48,10 +77,6 @@ const FACTS = [
       "HTML, CSS, images and fonts, all inside your upload. Scripts are removed, and links to files on other sites don't load. YouTube and Google Maps embeds work.",
   },
   { term: "Size", detail: "Up to 50 MB per upload." },
-  {
-    term: "Page footer",
-    detail: "Every page ends with a small “Powered by levrapage.com” line.",
-  },
 ];
 
 function Brand() {
@@ -84,6 +109,9 @@ export default function Home() {
             <a className="section-link" href="#facts-title">
               Good to know
             </a>
+            <a className="section-link" href="#contact-title">
+              Contact
+            </a>
             <a href={SIGN_IN}>Sign in</a>
             <a className="button primary small" href={SIGN_UP}>
               Create your page
@@ -103,9 +131,10 @@ export default function Home() {
             </span>
             <span className="visually-hidden">{EXAMPLE_SLUGS[0]}</span>
           </h1>
+          <p className="tagline">Put your page online for free and quickly.</p>
           <p className="lede">
-            Put a website online at its own address. Upload a ZIP of your site or a single HTML
-            file, pick the address, and it goes live once it&apos;s been checked.
+            Upload a ZIP of your site or a single HTML file, pick the address, and it goes live at
+            its own address once it&apos;s been checked.
           </p>
           <div className="actions">
             <a className="button primary" href={SIGN_UP}>
@@ -129,6 +158,25 @@ export default function Home() {
           </ol>
         </section>
 
+        <section className="make" aria-labelledby="make-title">
+          <h2 id="make-title">How to make a page</h2>
+          <p className="make-intro">
+            Copy one of these prompts into ChatGPT or another AI assistant, change the details to
+            yours, and save the answer as <code>index.html</code>. Then upload it.
+          </p>
+          <div className="prompts">
+            {PROMPTS.map((prompt) => (
+              <figure key={prompt.title} className="prompt">
+                <figcaption>
+                  {prompt.title}
+                  <CopyButton text={prompt.text} label={`Copy prompt: ${prompt.title}`} />
+                </figcaption>
+                <blockquote>{prompt.text}</blockquote>
+              </figure>
+            ))}
+          </div>
+        </section>
+
         <section className="facts" aria-labelledby="facts-title">
           <h2 id="facts-title">Good to know</h2>
           <dl>
@@ -139,6 +187,14 @@ export default function Home() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className="contact" aria-labelledby="contact-title">
+          <h2 id="contact-title">Contact us</h2>
+          <p className="contact-intro">
+            Questions, problems or ideas? Send us a message and we&apos;ll reply by email.
+          </p>
+          <ContactForm />
         </section>
 
         <section className="closing">
@@ -158,6 +214,7 @@ export default function Home() {
           <nav className="foot-links" aria-label="Footer">
             <a href="#steps-title">How it works</a>
             <a href="#facts-title">Good to know</a>
+            <a href="#contact-title">Contact</a>
             <a href={SIGN_UP}>Create your page</a>
             <a href={SIGN_IN}>Sign in</a>
             <a href={`${APP_URL}/report`}>Report a page</a>

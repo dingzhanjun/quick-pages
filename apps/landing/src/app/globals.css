@@ -8,6 +8,7 @@
   --blue: #4861f1;
   --logo-tile: transparent;
   --surface: #ffffff;
+  --error: #b3261e;
   /* Footer band. */
   --band: #111d2d;
   --band-ink: #e7ebf1;
@@ -26,6 +27,7 @@
     /* The logo's navy would vanish on the dark background. */
     --logo-tile: #edf0f4;
     --surface: #1a2230;
+    --error: #ff8a80;
     --band: #0c1119;
   }
 }
@@ -220,9 +222,18 @@ h2 {
   }
 }
 
-.lede {
+.tagline {
   max-width: 36rem;
   margin: 2rem 0 0;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  max-width: 36rem;
+  margin: 0.75rem 0 0;
   font-size: clamp(1.125rem, 2.2vw, 1.3rem);
   line-height: 1.55;
 }
@@ -282,8 +293,8 @@ h3 {
 
 .steps ol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 2rem clamp(1.5rem, 4vw, 3rem);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 2rem clamp(1.25rem, 3vw, 2.5rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -294,15 +305,18 @@ h3 {
   counter-increment: step;
 }
 
-/* Step numbers are solid tiles in the logo's three colors: navy, blue, cyan. */
+/* Step numbers are solid tiles: grey for Make, then the logo's navy, blue and cyan. */
 .steps li {
-  --step: #111d2d;
+  --step: #5a6474;
   --step-ink: #ffffff;
 }
 .steps li:nth-child(2) {
-  --step: #4861f1;
+  --step: #111d2d;
 }
 .steps li:nth-child(3) {
+  --step: #4861f1;
+}
+.steps li:nth-child(4) {
   --step: #49c5e9;
 }
 
@@ -323,16 +337,19 @@ h3 {
 
 /* The navy tile needs an edge to stand out on the dark background. */
 @media (prefers-color-scheme: dark) {
-  .steps li:first-child::before {
+  .steps li:nth-child(2)::before {
     box-shadow: inset 0 0 0 1px #3a475c;
   }
 }
 
 .steps p,
 .facts dd {
-  max-width: 34rem;
   margin: 0;
   color: var(--slate);
+}
+
+.steps p {
+  max-width: 34rem;
 }
 
 .facts dl {
@@ -360,6 +377,174 @@ h3 {
   .facts dl > div {
     grid-template-columns: 1fr;
   }
+}
+
+/* Example prompts for AI assistants. */
+.make {
+  padding-block: clamp(2.5rem, 6vw, 4rem);
+  border-top: 1px solid var(--rule);
+}
+
+.make-intro {
+  margin: -0.75rem 0 1.75rem;
+  color: var(--slate);
+}
+
+/* One prompt per row, full width, so the prompt text runs in long lines. */
+.prompts {
+  display: grid;
+  gap: 1rem;
+}
+
+.prompt {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-left: 3px solid var(--blue);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--surface);
+}
+
+.prompt figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.copy-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.35rem -0.4rem -0.35rem 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--slate);
+  cursor: pointer;
+}
+
+.copy-button:hover {
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+.copy-button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.copy-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.prompt blockquote {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+/* Contact form. */
+.contact {
+  padding-block: clamp(2.5rem, 6vw, 4rem);
+  border-top: 1px solid var(--rule);
+}
+
+.contact-intro {
+  max-width: 44rem;
+  margin: -0.75rem 0 1.75rem;
+  color: var(--slate);
+}
+
+.contact-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+}
+
+.contact-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.contact-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font);
+}
+
+.contact-form textarea {
+  resize: vertical;
+}
+
+.contact-form input:focus-visible,
+.contact-form textarea:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.contact-form [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.contact-form small,
+.contact-error {
+  color: var(--error);
+  font-weight: 500;
+}
+
+.contact-error,
+.contact-done {
+  margin: 0;
+}
+
+.contact-done {
+  max-width: 34rem;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid var(--blue);
+  background: var(--surface);
+}
+
+.contact-form .button {
+  cursor: pointer;
+  font: 650 1rem/1.6 var(--font);
+}
+
+.contact-form .button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.contact-trap {
+  position: absolute !important;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .closing {

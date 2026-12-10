@@ -1,6 +1,6 @@
 import { hashPagePassword, signPreviewGrant, type PageEntry } from "@quick-page/page-access";
 import { beforeEach, describe, expect, it } from "vitest";
-import { pageControlsHtml, serve, sitePath } from "./serve";
+import { pageControlsHtml, pageFooterHtml, serve, sitePath } from "./serve";
 import { fakeKV, fakeR2 } from "./testing/fakes";
 
 const SECRET = "k".repeat(40);
@@ -245,6 +245,17 @@ describe("sitePath", () => {
 
   it.each(["..", "a/../b", "a//b", "%2e%2e", "a%2fb", "%zz"])("rejects %j", (rest) => {
     expect(sitePath(rest)).toBeNull();
+  });
+});
+
+describe("pageFooterHtml", () => {
+  const html = pageFooterHtml("https://app.levrapage.com/", "https://levrapage.com");
+
+  it("credits levrapage.com and links to sign-up, without the live-only controls", () => {
+    expect(html).toMatch(/href="https:\/\/levrapage\.com\/"[^>]*>Powered by levrapage\.com</);
+    expect(html).toMatch(/href="https:\/\/app\.levrapage\.com\/sign-up"[^>]*>Launch My Page</);
+    expect(html).not.toContain("Report page");
+    expect(html).not.toMatch(/<script|on[a-z]+=/i);
   });
 });
 

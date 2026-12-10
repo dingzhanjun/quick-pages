@@ -25,6 +25,8 @@ export interface SanitizerIssue {
 export interface SanitizerReport {
   /** Top-level folder that was treated as the site root, if the ZIP had one. */
   strippedRootFolder: string | null;
+  /** The upload's only HTML file, named like an index page, that was published as index.html. */
+  renamedEntryPage?: string | null;
   removedFiles: RemovedFile[];
   /** Individual changes, capped at MAX_ISSUES; `issueCounts` always has full totals. */
   issues: SanitizerIssue[];
@@ -47,6 +49,10 @@ export class ReportBuilder {
 
   setStrippedRootFolder(folder: string | null): void {
     this.report.strippedRootFolder = folder;
+  }
+
+  setRenamedEntryPage(path: string): void {
+    this.report.renamedEntryPage = path;
   }
 
   removeFile(path: string, reason: string): void {

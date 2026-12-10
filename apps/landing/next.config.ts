@@ -12,7 +12,8 @@ const contentSecurityPolicy = [
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",
-  "form-action 'none'",
+  // The contact form posts back to this site (a Server Action).
+  "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
 

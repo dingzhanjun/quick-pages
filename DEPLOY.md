@@ -129,6 +129,10 @@ The first admin comes from `ADMIN_EMAILS` in `.env.production` (comma-separated)
 deploy, sign up on https://app.levrapage.com with that address and confirm it; you're then an admin
 (dashboard → Admin). Add or remove further admins on https://app.levrapage.com/admin/admins.
 
+The contact form on https://levrapage.com emails messages to `CONTACT_EMAIL` (or, if that's empty,
+the first address in `ADMIN_EMAILS`) through Brevo, with Reply-To set to the visitor. The `web`
+container gets only `BREVO_API_KEY`, `EMAIL_FROM`, `CONTACT_EMAIL` and `ADMIN_EMAILS`.
+
 Worker changes are not deployed by this workflow. Run `pnpm deploy` in `apps/worker`.
 
 ### Manual deploy (fallback)

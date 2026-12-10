@@ -20,7 +20,7 @@ export interface ServeEnv {
 
 interface ServeOptions {
   privateCache: boolean;
-  /** Controls and footer appended to live pages' <body>; null for previews. */
+  /** Our markup appended to the page's <body> (footer, plus controls on live pages), or null. */
   pageControls: string | null;
 }
 
@@ -55,7 +55,10 @@ export async function serve(request: Request, env: ServeEnv): Promise<Response> 
   if (preview)
     return serveFile(request, env, preview.pageId, preview.deployId, slug, rest, {
       privateCache: true,
-      pageControls: null,
+      // Previews get the footer, so owners see the page as it will look, but not Top/Report.
+      pageControls: env.APP_URL
+        ? pageFooterHtml(env.APP_URL, env.LANDING_URL || env.APP_URL)
+        : null,
     });
 
   const entry = await env.PAGES.get<PageEntry>(slug, "json");
@@ -174,32 +177,21 @@ function fileResponse(
 }
 
 /**
- * Our markup added to the end of every live page's <body>:
- * - a footer line at the very bottom, "Powered by levrapage.com" (links to the intro page) and
- *   "Launch My Page" (sign-up), styled to sit quietly in the page rather than as a widget;
- * - small fixed controls, "↑ Top" and "Report page". Where CSS scroll-driven animations are
- *   supported, Top stays hidden until the visitor scrolls.
- * Script-free (hosted pages can't run JavaScript). Class names are prefixed and the footer sets
- * its own type and spacing so the page's styles can't easily restyle it.
+ * A quiet footer line added to the very bottom of every page (live and preview): "Powered by
+ * levrapage.com" (links to the intro page) and "Launch My Page" (sign-up). It sits in the page
+ * flow after the owner's content, not as a fixed widget. Script-free; class names are prefixed and
+ * it sets its own type and spacing so the page's styles can't easily restyle it.
  */
-export function pageControlsHtml(appUrl: string, slug: string, landingUrl: string): string {
-  const app = appUrl.replace(/\/$/, "");
-  const reportHref = `${app}/report?page=${encodeURIComponent(slug)}`;
-  const signUpHref = `${app}/sign-up`;
+export function pageFooterHtml(appUrl: string, landingUrl: string): string {
+  const signUpHref = `${appUrl.replace(/\/$/, "")}/sign-up`;
   const landingHref = `${landingUrl.replace(/\/$/, "")}/`;
   const css = [
-    // Footer: a quiet closing line in the page flow, after the owner's content (not a fixed
-    // widget). The bottom padding keeps the fixed controls from covering it.
+    // The bottom padding keeps the fixed controls on live pages from covering it.
     ".__qp-foot{display:block!important;box-sizing:border-box;width:100%;margin:0;padding:28px 16px 56px;clear:both;" +
       "background:transparent;font:13px/1.6 system-ui,sans-serif;color:#8a929e;text-align:center}",
     ".__qp-foot a{font:inherit;color:inherit;text-decoration:none}",
     ".__qp-foot a:hover{text-decoration:underline;text-underline-offset:2px}",
     ".__qp-foot .__qp-sep{margin:0 8px}",
-    ".__qp-ctl{position:fixed;right:8px;bottom:8px;z-index:2147483647;display:flex;gap:6px;align-items:center}",
-    ".__qp-ctl a{font:12px/1.4 system-ui,sans-serif;color:#444;background:rgba(255,255,255,.92);border:1px solid #ccc;border-radius:4px;padding:3px 8px;text-decoration:none}",
-    ".__qp-ctl a:hover{background:#fff;color:#111}",
-    "@supports (animation-timeline: scroll()){.__qp-top{animation:__qp-show linear both;animation-timeline:scroll(root);animation-range:0 200px}" +
-      "@keyframes __qp-show{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}}",
   ].join("");
   return (
     `<style>${css}</style>` +
@@ -207,7 +199,29 @@ export function pageControlsHtml(appUrl: string, slug: string, landingUrl: strin
     `<a href="${escapeHtml(landingHref)}" target="_blank" rel="noopener">Powered by levrapage.com</a>` +
     `<span class="__qp-sep" aria-hidden="true">·</span>` +
     `<a href="${escapeHtml(signUpHref)}" target="_blank" rel="noopener">Launch My Page</a>` +
-    `</div>` +
+    `</div>`
+  );
+}
+
+/**
+ * Our markup added to the end of every live page's <body>: the footer (`pageFooterHtml`) plus
+ * small fixed controls, "↑ Top" and "Report page". Script-free (hosted pages can't run
+ * JavaScript): "#" jumps to the top, and where CSS scroll-driven animations are supported the Top
+ * button stays hidden until the visitor scrolls. Class names are prefixed so they can't collide
+ * with the page's own styles.
+ */
+export function pageControlsHtml(appUrl: string, slug: string, landingUrl: string): string {
+  const reportHref = `${appUrl.replace(/\/$/, "")}/report?page=${encodeURIComponent(slug)}`;
+  const css = [
+    ".__qp-ctl{position:fixed;right:8px;bottom:8px;z-index:2147483647;display:flex;gap:6px;align-items:center}",
+    ".__qp-ctl a{font:12px/1.4 system-ui,sans-serif;color:#444;background:rgba(255,255,255,.92);border:1px solid #ccc;border-radius:4px;padding:3px 8px;text-decoration:none}",
+    ".__qp-ctl a:hover{background:#fff;color:#111}",
+    "@supports (animation-timeline: scroll()){.__qp-top{animation:__qp-show linear both;animation-timeline:scroll(root);animation-range:0 200px}" +
+      "@keyframes __qp-show{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}}",
+  ].join("");
+  return (
+    pageFooterHtml(appUrl, landingUrl) +
+    `<style>${css}</style>` +
     `<div class="__qp-ctl">` +
     `<a class="__qp-top" href="#" aria-label="Back to top">↑ Top</a>` +
     `<a href="${escapeHtml(reportHref)}" rel="nofollow noopener" target="_blank">Report page</a>` +
