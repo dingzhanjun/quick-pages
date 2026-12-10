@@ -55,6 +55,12 @@ async function ReviewQueue() {
                   {deploy.createdAt.toUTCString()} · {deploy.fileCount} files
                 </p>
                 <p className="whitespace-pre-wrap">{page.description}</p>
+                {page.ogTitle && (
+                  <p className="text-sm">
+                    <span className="text-neutral-500">Link preview title: </span>
+                    {page.ogTitle}
+                  </p>
+                )}
               </div>
               <a
                 href={`/preview/${deploy.id}`}

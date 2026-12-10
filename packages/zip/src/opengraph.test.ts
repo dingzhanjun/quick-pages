@@ -7,9 +7,9 @@ const PAGE = "https://go.levrapage.com/trip/";
 const PNG_B64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-function og(html: string): string {
+function og(html: string, title?: string): string {
   const doc = parse(html);
-  addOpenGraph(doc, PAGE);
+  addOpenGraph(doc, PAGE, title);
   return serialize(doc);
 }
 
@@ -87,9 +87,34 @@ ${PNG_B64.slice(20)}`);
     expect(out).toContain('content="Mine"');
   });
 
+  it("uses the owner's upload-form title over the page's own title", () => {
+    const out = og(
+      "<head><title>From the page</title></head><h1>Heading</h1>",
+      "Our trip to Japan",
+    );
+    expect(out).toContain('og:title" content="Our trip to Japan"');
+    expect(out.match(/og:title/g)).toHaveLength(1);
+  });
+
+  it("replaces an og:title already in the page with the upload-form title", () => {
+    const out = og(
+      '<head><meta property="og:title" content="Old"><meta property="og:image" content="https://x/y.png"></head>',
+      "New title",
+    );
+    expect(out.match(/og:title/g)).toHaveLength(1);
+    expect(out).toContain('og:title" content="New title"');
+    expect(out).toContain('og:image" content="https://x/y.png"');
+  });
+
   it("escapes titles safely", () => {
     expect(og('<title>A "quoted" & <b>bold</b></title>')).toContain(
       'og:title" content="A &quot;quoted&quot; &amp; &lt;b&gt;bold&lt;/b&gt;"',
+    );
+  });
+
+  it("escapes upload-form titles safely", () => {
+    expect(og("<head></head>", 'Say "hi" <script>')).toContain(
+      'og:title" content="Say &quot;hi&quot; &lt;script&gt;"',
     );
   });
 });

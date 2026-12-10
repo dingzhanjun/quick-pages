@@ -50,6 +50,8 @@ export async function processDeploy(deployId: string, isLastAttempt: boolean): P
         limits: UPLOAD_LIMITS,
         // Public address, for the entry page's Open Graph tags (link previews).
         pageUrl: `${env().PAGES_URL}/${row.slug}/`,
+        // The owner's link-preview title, if they set one; otherwise derived from the page.
+        ogTitle: row.page.ogTitle ?? undefined,
       };
       // A ZIP of a whole site, or a single HTML file published as index.html.
       site = isZip(zip) ? await processZip(zip, options) : processHtml(zip, options);

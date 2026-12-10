@@ -9,6 +9,7 @@ import { postUpload } from "./upload-request";
 import {
   DESCRIPTION_MIN_LENGTH,
   LIFETIME_LABELS,
+  OG_TITLE_MAX_LENGTH,
   PAGE_LIFETIMES,
   slugSchema,
 } from "@/lib/page-input";
@@ -107,6 +108,14 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
           {slugStatus.state === "ok" && "Available"}
           {slugStatus.state === "error" && slugStatus.message}
           {slugStatus.state === "idle" && "Lowercase letters, numbers and hyphens."}
+        </span>
+      </Field>
+
+      <Field label="Link preview title (optional)">
+        <Input name="ogTitle" maxLength={OG_TITLE_MAX_LENGTH} placeholder="Our trip to Japan" />
+        <span className="text-xs font-normal text-neutral-500">
+          Shown when your link is shared in chats and on social media. Leave it empty to use your
+          page&apos;s own title.
         </span>
       </Field>
 

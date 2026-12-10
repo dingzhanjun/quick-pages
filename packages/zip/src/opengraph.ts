@@ -28,12 +28,26 @@ const MAX_PREVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
  * Adds Open Graph tags to a site's entry page so shared links get a title and preview image.
  * Runs after sanitizing, so every <img src> left is local or an embedded data: image. `pageUrl` is
  * the page's public address ending in "/" (e.g. https://go.levrapage.com/trip/). Tags the owner
- * already set win. If the first image is embedded, it is extracted to a file (returned, for the
- * caller to publish) and used as the preview image; the page itself still embeds it.
+ * already set in the HTML win, except og:title when `title` is given: that's the title the owner
+ * typed on the upload form, so it replaces any og:title in the page. If the first image is
+ * embedded, it is extracted to a file (returned, for the caller to publish) and used as the
+ * preview image; the page itself still embeds it.
  */
-export function addOpenGraph(document: Document, pageUrl: string): ExtractedImage | null {
+export function addOpenGraph(
+  document: Document,
+  pageUrl: string,
+  title?: string,
+): ExtractedImage | null {
   const head = findFirst(document, (el) => el.tagName === "head");
   if (!head) return null;
+
+  if (title) {
+    for (const meta of findAll(head, (el) => el.tagName === "meta")) {
+      if ((attr(meta, "property") ?? attr(meta, "name"))?.toLowerCase() === "og:title") {
+        defaultTreeAdapter.detachNode(meta);
+      }
+    }
+  }
 
   const existing = new Set(
     findAll(head, (el) => el.tagName === "meta")
@@ -46,13 +60,14 @@ export function addOpenGraph(document: Document, pageUrl: string): ExtractedImag
     if (content && !existing.has(name)) tags.push([key, name, content]);
   };
 
-  const title =
+  const pageTitle =
+    title ||
     textOf(findFirst(head, (el) => el.tagName === "title")) ||
     textOf(findFirst(document, (el) => el.tagName === "h1" && el.namespaceURI === NS.HTML));
   const preview = existing.has("og:image") ? null : findPreviewImage(document, pageUrl);
   const image = preview?.url ?? null;
 
-  add("property", "og:title", title);
+  add("property", "og:title", pageTitle);
   add("property", "og:type", "website");
   add("property", "og:url", pageUrl);
   add("property", "og:image", image);

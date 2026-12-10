@@ -69,12 +69,17 @@ export function sanitizeHtml(
   source: string,
   ctx: UrlContext,
   sink: IssueSink,
-  options: { openGraphUrl?: string; onExtractedImage?: (image: ExtractedImage) => void } = {},
+  options: {
+    openGraphUrl?: string;
+    /** Owner-chosen og:title; replaces the one derived from the page. */
+    openGraphTitle?: string;
+    onExtractedImage?: (image: ExtractedImage) => void;
+  } = {},
 ): string {
   const document = parse(source);
   sanitizeChildren(document, ctx, sink);
   if (options.openGraphUrl) {
-    const extracted = addOpenGraph(document, options.openGraphUrl);
+    const extracted = addOpenGraph(document, options.openGraphUrl, options.openGraphTitle);
     if (extracted) options.onExtractedImage?.(extracted);
   }
   return serialize(document);

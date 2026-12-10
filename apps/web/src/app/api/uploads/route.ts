@@ -85,10 +85,11 @@ async function createPage(
   const fields = newPageSchema.safeParse({
     slug: form.get("slug"),
     description: form.get("description"),
+    ogTitle: form.get("ogTitle"),
     lifetime: form.get("lifetime"),
   });
   if (!fields.success) return fieldError(fields.error);
-  const { slug, description, lifetime } = fields.data;
+  const { slug, description, ogTitle, lifetime } = fields.data;
   if (await isSlugTaken(slug)) return error("That address is already taken.", 409, "slug");
 
   const pageId = crypto.randomUUID();
@@ -101,6 +102,7 @@ async function createPage(
         ownerId: userId,
         slug,
         description,
+        ogTitle,
         lifetime,
         pendingDeployId: deployId,
       });

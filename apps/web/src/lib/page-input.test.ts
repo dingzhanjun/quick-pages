@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DESCRIPTION_MAX_LENGTH,
   newPageSchema,
+  ogTitleSchema,
   pageDescriptionSchema,
   slugSchema,
 } from "./page-input";
@@ -70,5 +71,22 @@ describe("newPageSchema", () => {
 
   it("requires a description", () => {
     expect(newPageSchema.safeParse({ ...valid, description: null }).success).toBe(false);
+  });
+});
+
+describe("ogTitleSchema", () => {
+  it("turns blank or missing into null", () => {
+    expect(ogTitleSchema.parse("   ")).toBeNull();
+    expect(ogTitleSchema.parse(null)).toBeNull();
+    expect(ogTitleSchema.parse(undefined)).toBeNull();
+  });
+
+  it("trims a title", () => {
+    expect(ogTitleSchema.parse("  Our trip  ")).toBe("Our trip");
+  });
+
+  it("rejects long or multi-line titles", () => {
+    expect(ogTitleSchema.safeParse("x".repeat(121)).success).toBe(false);
+    expect(ogTitleSchema.safeParse("Line one\nLine two").success).toBe(false);
   });
 });

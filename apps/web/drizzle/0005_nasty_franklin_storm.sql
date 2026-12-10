@@ -1,0 +1,1 @@
+ALTER TABLE "pages" ADD COLUMN "og_title" text;
