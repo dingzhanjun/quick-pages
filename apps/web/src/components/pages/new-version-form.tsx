@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { DESCRIPTION_MIN_LENGTH } from "@/lib/page-input";
 import { DescriptionField } from "./description-field";
+import { FilePicker } from "./file-picker";
 import { postUpload } from "./upload-request";
 
 export function NewVersionForm({
@@ -20,6 +21,9 @@ export function NewVersionForm({
   const [description, setDescription] = useState(initialDescription);
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  // Bumped after a successful upload to clear the file picker.
+  const [pickerKey, setPickerKey] = useState(0);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,6 +40,8 @@ export function NewVersionForm({
       setProgress(null);
       if (res.ok) {
         formElement.reset();
+        setFile(null);
+        setPickerKey((k) => k + 1);
         setResult({
           ok: true,
           message: "Uploaded. The new version will be reviewed before it replaces the live one.",
@@ -50,15 +56,10 @@ export function NewVersionForm({
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <DescriptionField value={description} onChange={setDescription} />
-      <Field label={`ZIP file or single HTML file (up to ${maxZipMb} MB)`}>
-        <input
-          name="file"
-          type="file"
-          accept=".zip,.html,.htm,application/zip,text/html"
-          required
-          className="text-sm font-normal"
-        />
-      </Field>
+      <div className="flex flex-col gap-1 text-sm font-medium">
+        <span>New version</span>
+        <FilePicker key={pickerKey} maxMb={maxZipMb} onChange={setFile} />
+      </div>
       {result && <Alert tone={result.ok ? "success" : "error"}>{result.message}</Alert>}
       {progress !== null && (
         <div className="flex flex-col gap-1 text-sm">
@@ -69,7 +70,9 @@ export function NewVersionForm({
       <div>
         <Button
           type="submit"
-          disabled={progress !== null || description.trim().length < DESCRIPTION_MIN_LENGTH}
+          disabled={
+            progress !== null || !file || description.trim().length < DESCRIPTION_MIN_LENGTH
+          }
         >
           Upload new version
         </Button>

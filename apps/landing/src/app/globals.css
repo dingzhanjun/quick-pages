@@ -260,9 +260,18 @@ h2 {
   font-size: 0.95rem;
 }
 
+/* Main buttons use the footer band's colors, in both themes. */
 .button.primary {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--band);
+  border-color: var(--band);
+  color: var(--band-ink);
+}
+
+/* The band color is close to the dark background, so give the button an edge there. */
+@media (prefers-color-scheme: dark) {
+  .button.primary {
+    border-color: #3a475c;
+  }
 }
 
 .button:hover {
@@ -305,13 +314,13 @@ h3 {
   counter-increment: step;
 }
 
-/* Step numbers are solid tiles: grey for Make, then the logo's navy, blue and cyan. */
+/* Step numbers are solid tiles: navy for Make, grey for Upload, then the logo's blue and cyan. */
 .steps li {
-  --step: #5a6474;
+  --step: #111d2d;
   --step-ink: #ffffff;
 }
 .steps li:nth-child(2) {
-  --step: #111d2d;
+  --step: #5a6474;
 }
 .steps li:nth-child(3) {
   --step: #4861f1;
@@ -337,7 +346,7 @@ h3 {
 
 /* The navy tile needs an edge to stand out on the dark background. */
 @media (prefers-color-scheme: dark) {
-  .steps li:nth-child(2)::before {
+  .steps li:first-child::before {
     box-shadow: inset 0 0 0 1px #3a475c;
   }
 }

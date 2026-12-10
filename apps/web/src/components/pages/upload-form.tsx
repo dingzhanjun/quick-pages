@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { DescriptionField } from "./description-field";
+import { FilePicker } from "./file-picker";
 import { postUpload } from "./upload-request";
 import {
   DESCRIPTION_MIN_LENGTH,
@@ -22,6 +23,7 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [file, setFile] = useState<File | null>(null);
 
   // Format rules are checked locally; only availability needs the server.
   const parsedSlug = slug ? slugSchema.safeParse(slug) : null;
@@ -127,21 +129,17 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
         <span className="text-xs text-neutral-500">Counted from when the page is approved.</span>
       </fieldset>
 
-      <Field label={`ZIP file or single HTML file (up to ${maxZipMb} MB)`}>
-        <input
-          name="file"
-          type="file"
-          accept=".zip,.html,.htm,application/zip,text/html"
-          required
-          className="text-sm font-normal"
-        />
+      {/* Not a <Field>: the picker has its own <label>, and labels can't be nested. */}
+      <div className="flex flex-col gap-1 text-sm font-medium">
+        <span>Your website</span>
+        <FilePicker maxMb={maxZipMb} onChange={setFile} />
         <span className="text-xs font-normal text-neutral-500">
           A ZIP needs an index.html, or just one HTML page. A single HTML file becomes the page
           whatever its name, so embed its images in it. JavaScript is removed, and images,
           stylesheets and fonts from other websites are removed too. YouTube and Google Maps embeds
           are allowed.
         </span>
-      </Field>
+      </div>
 
       {error && <Alert tone="error">{error}</Alert>}
       {uploading && (
@@ -153,7 +151,10 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
       <Button
         type="submit"
         disabled={
-          uploading || slugStatus.state === "error" || descriptionLength < DESCRIPTION_MIN_LENGTH
+          uploading ||
+          !file ||
+          slugStatus.state === "error" ||
+          descriptionLength < DESCRIPTION_MIN_LENGTH
         }
       >
         Upload for review
