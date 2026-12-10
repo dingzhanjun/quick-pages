@@ -19,7 +19,9 @@ export function Input(props: ComponentProps<"input">) {
 }
 
 /** Colors for the main action on a page (buttons and button-styled links). */
-export const primaryActionColors = "bg-brand text-white hover:bg-brand-hover";
+// Teal-navy with white text; amber with dark text in dark mode, where teal-navy is too dark.
+export const primaryActionColors =
+  "bg-brand text-white hover:bg-brand-hover dark:bg-accent dark:text-neutral-950 dark:hover:bg-accent-hover";
 
 export function Button({
   variant = "primary",

@@ -29,7 +29,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       title={copied ? "Copied" : label}
       className={`inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md border border-transparent hover:border-neutral-300 dark:hover:border-neutral-700 ${
         copied
-          ? "text-brand"
+          ? "text-brand dark:text-accent"
           : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
       }`}
     >

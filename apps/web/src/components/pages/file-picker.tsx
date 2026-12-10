@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type DragEvent } from "react";
+import { primaryActionColors } from "@/components/ui";
 
 const ACCEPT = ".zip,.html,.htm,application/zip,text/html";
 const ALLOWED_NAME = /\.(zip|html?)$/i;
@@ -72,12 +73,12 @@ export function FilePicker({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+        className={`flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand dark:has-[:focus-visible]:outline-accent ${
           dragging
-            ? "border-brand bg-brand/10"
+            ? "border-brand bg-brand/10 dark:border-accent dark:bg-accent/10"
             : file
               ? "border-neutral-300 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
-              : "border-neutral-300 hover:border-brand hover:bg-brand/5 dark:border-neutral-700"
+              : "border-neutral-300 hover:border-brand hover:bg-brand/5 dark:border-neutral-700 dark:hover:border-accent dark:hover:bg-accent/5"
         }`}
       >
         <input
@@ -97,14 +98,14 @@ export function FilePicker({
               <span className="font-medium break-all">{file.name}</span>
               <span className="text-xs font-normal text-neutral-500">{formatSize(file.size)}</span>
             </span>
-            <span className="text-sm font-medium text-brand underline underline-offset-2">
+            <span className="text-sm font-medium text-brand underline underline-offset-2 dark:text-accent">
               Choose a different file
             </span>
           </>
         ) : (
           <>
             <UploadIcon />
-            <span className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white">
+            <span className={`rounded-md px-4 py-2 text-sm font-medium ${primaryActionColors}`}>
               Choose a file
             </span>
             <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">
@@ -160,7 +161,7 @@ function FileIcon() {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="h-8 w-8 fill-none stroke-brand stroke-[1.6]"
+      className="h-8 w-8 fill-none stroke-brand stroke-[1.6] dark:stroke-accent"
     >
       <path
         d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"

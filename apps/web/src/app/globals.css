@@ -6,9 +6,11 @@
 }
 
 @theme {
-  /* The blue from the logo, for main actions. White text on it has 4.9:1 contrast. */
-  --color-brand: #4861f1;
-  --color-brand-hover: #3a50d9;
+  /* Brand palette (shared with the intro page): deep teal-navy for main actions, amber accent. */
+  --color-brand: #152d39;
+  --color-brand-hover: #234556;
+  --color-accent: #f6b642;
+  --color-accent-hover: #e3a22f;
 }
 
 @theme inline {

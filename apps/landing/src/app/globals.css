@@ -1,18 +1,25 @@
 :root {
-  --paper: #edf0f4;
-  --ink: #111d2d;
-  --slate: #5a6474;
-  --rule: #c7cfda;
-  /* From the logo: cyan highlight, blue for hover. */
-  --mark: #49c5e9;
-  --blue: #4861f1;
+  /* Palette: warm off-white, deep teal-navy and amber. */
+  --paper: #f4f5f0;
+  --ink: #152d39;
+  --slate: #56656c;
+  --rule: #d6dad0;
+  /* Amber: fills (address highlight, step tile, hover). Text on it is near-black. */
+  --mark: #f6b642;
+  --accent: #f6b642;
+  --accent-ink: #111111;
+  /* Text in the amber address block: the same grey as "go.levrapage.com/" in light mode. */
+  --slug-ink: #56656c;
+  /* Amber is too light for text or focus rings on the off-white page. */
+  --accent-text: #8a5a0b;
+  --focus: #152d39;
   --logo-tile: transparent;
   --surface: #ffffff;
   --error: #b3261e;
-  /* Footer band. */
-  --band: #111d2d;
-  --band-ink: #e7ebf1;
-  --band-slate: #a3adbd;
+  /* Footer band (also the main buttons). */
+  --band: #152d39;
+  --band-ink: #eef1ec;
+  --band-slate: #a9b9bf;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light dark;
@@ -20,15 +27,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #141a24;
-    --ink: #e7ebf1;
-    --slate: #9aa4b4;
-    --rule: #2d3747;
+    --paper: #0f1f27;
+    --ink: #eef1ec;
+    --slate: #9fb1b8;
+    --rule: #284350;
+    --accent-text: #f6b642;
+    /* The light-theme grey; the dark theme's lighter grey is unreadable on amber. */
+    --slug-ink: #46545a;
+    --focus: #f6b642;
     /* The logo's navy would vanish on the dark background. */
-    --logo-tile: #edf0f4;
-    --surface: #1a2230;
+    --logo-tile: #f4f5f0;
+    --surface: #17303c;
     --error: #ff8a80;
-    --band: #0c1119;
+    --band: #0a161c;
   }
 }
 
@@ -57,7 +68,7 @@ a {
 }
 
 a:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -182,7 +193,7 @@ h2 {
   padding: 0 0.12em 0.04em;
   margin-left: 0.04em;
   background: var(--mark);
-  color: var(--slate); /* same grey as the go.levrapage.com/ part */
+  color: var(--slug-ink);
   border-radius: 0.08em;
 }
 
@@ -270,14 +281,14 @@ h2 {
 /* The band color is close to the dark background, so give the button an edge there. */
 @media (prefers-color-scheme: dark) {
   .button.primary {
-    border-color: #3a475c;
+    border-color: #2e4a58;
   }
 }
 
 .button:hover {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Sections below the hero. */
@@ -314,19 +325,19 @@ h3 {
   counter-increment: step;
 }
 
-/* Step numbers are solid tiles: navy for Make, grey for Upload, then the logo's blue and cyan. */
+/* Step numbers are solid tiles in the logo's four colors: navy, blue, cyan and amber. */
 .steps li {
-  --step: #111d2d;
+  --step: #101e2e;
   --step-ink: #ffffff;
 }
 .steps li:nth-child(2) {
-  --step: #5a6474;
+  --step: #4761ee;
 }
 .steps li:nth-child(3) {
-  --step: #4861f1;
+  --step: #4cc6ed;
 }
 .steps li:nth-child(4) {
-  --step: #49c5e9;
+  --step: #e89a0b;
 }
 
 .steps li::before {
@@ -347,7 +358,7 @@ h3 {
 /* The navy tile needs an edge to stand out on the dark background. */
 @media (prefers-color-scheme: dark) {
   .steps li:first-child::before {
-    box-shadow: inset 0 0 0 1px #3a475c;
+    box-shadow: inset 0 0 0 1px #2e4a58;
   }
 }
 
@@ -408,7 +419,7 @@ h3 {
 .prompt {
   margin: 0;
   padding: 1rem 1.1rem;
-  border-left: 3px solid var(--blue);
+  border-left: 3px solid var(--accent);
   border-radius: 0 0.5rem 0.5rem 0;
   background: var(--surface);
 }
@@ -443,7 +454,7 @@ h3 {
 }
 
 .copy-button:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -476,7 +487,7 @@ h3 {
 }
 
 .example a:hover {
-  color: var(--blue);
+  color: var(--accent-text);
 }
 
 /* Contact form. */
@@ -527,7 +538,7 @@ h3 {
 
 .contact-form input:focus-visible,
 .contact-form textarea:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -549,7 +560,7 @@ h3 {
 .contact-done {
   max-width: 34rem;
   padding: 1rem 1.25rem;
-  border-left: 4px solid var(--blue);
+  border-left: 4px solid var(--accent);
   background: var(--surface);
 }
 
@@ -603,7 +614,7 @@ h3 {
 
 /* The logo always sits on a light tile here. */
 .site-footer .logo {
-  background: #edf0f4;
+  background: #f4f5f0;
 }
 
 .foot-brand p {
