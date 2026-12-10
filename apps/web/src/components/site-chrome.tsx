@@ -10,7 +10,11 @@ const LANDING_URL = "https://levrapage.com";
 
 function Brand() {
   return (
-    <Link href="/" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
+    // The logo goes to the intro page (apps/landing), not the app's own home page.
+    <a
+      href={LANDING_URL}
+      className="inline-flex items-center gap-2 text-lg font-bold tracking-tight"
+    >
       {/* Light tile in dark mode: the logo's navy would vanish on the dark background. */}
       <Image
         src="/logo.png"
@@ -22,7 +26,7 @@ function Brand() {
         className="h-9 w-auto rounded-md p-0.5 dark:bg-neutral-100"
       />
       levrapage
-    </Link>
+    </a>
   );
 }
 
