@@ -1,0 +1,1 @@
+ALTER TABLE "pages" RENAME COLUMN "og_title" TO "og_description";

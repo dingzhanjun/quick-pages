@@ -44,9 +44,9 @@ export const pages = pgTable(
     slug: text().notNull(),
     // Required on upload; shown on the dashboard and to the reviewer. Rules: src/lib/page-input.ts.
     description: text().notNull(),
-    // Optional title for link previews (og:title), chosen on the upload form. Null: derived from
-    // the page's <title> / first <h1>. Rules: src/lib/page-input.ts.
-    ogTitle: text(),
+    // Optional text for link previews (og:description), chosen on the upload form. Null: the
+    // page's own og:description, if any. Rules: src/lib/page-input.ts.
+    ogDescription: text(),
     status: pageStatus().notNull().default("pending"),
     liveDeployId: uuid(),
     pendingDeployId: uuid(),

@@ -9,7 +9,7 @@ import { postUpload } from "./upload-request";
 import {
   DESCRIPTION_MIN_LENGTH,
   LIFETIME_LABELS,
-  OG_TITLE_MAX_LENGTH,
+  OG_DESCRIPTION_MAX_LENGTH,
   PAGE_LIFETIMES,
   slugSchema,
 } from "@/lib/page-input";
@@ -111,11 +111,17 @@ export function UploadForm({ pagesUrl, maxZipMb }: { pagesUrl: string; maxZipMb:
         </span>
       </Field>
 
-      <Field label="Link preview title (optional)">
-        <Input name="ogTitle" maxLength={OG_TITLE_MAX_LENGTH} placeholder="Our trip to Japan" />
+      <Field label="Link preview description (optional)">
+        <textarea
+          name="ogDescription"
+          rows={2}
+          maxLength={OG_DESCRIPTION_MAX_LENGTH}
+          placeholder="Ten days in Kyoto and Tokyo: temples, trains and too much ramen."
+          className="rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-base font-normal outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-neutral-100"
+        />
         <span className="text-xs font-normal text-neutral-500">
-          Shown when your link is shared in chats and on social media. Leave it empty to use your
-          page&apos;s own title.
+          The short text shown under your page&apos;s title when the link is shared in chats and on
+          social media. Up to {OG_DESCRIPTION_MAX_LENGTH} characters.
         </span>
       </Field>
 

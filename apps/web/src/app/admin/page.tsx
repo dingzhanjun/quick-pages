@@ -55,10 +55,10 @@ async function ReviewQueue() {
                   {deploy.createdAt.toUTCString()} · {deploy.fileCount} files
                 </p>
                 <p className="whitespace-pre-wrap">{page.description}</p>
-                {page.ogTitle && (
+                {page.ogDescription && (
                   <p className="text-sm">
-                    <span className="text-neutral-500">Link preview title: </span>
-                    {page.ogTitle}
+                    <span className="text-neutral-500">Link preview description: </span>
+                    {page.ogDescription}
                   </p>
                 )}
               </div>

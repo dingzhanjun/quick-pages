@@ -372,16 +372,13 @@ describe("processZip with several pages and stylesheets", () => {
 describe("Open Graph on entry pages", () => {
   const pageUrl = "https://go.levrapage.com/trip/";
 
-  it("uses the owner's link-preview title for single HTML uploads and ZIPs", async () => {
-    const html = processHtml(new TextEncoder().encode(INDEX.data), {
-      slug: "trip",
-      pageUrl,
-      ogTitle: "Our trip",
-    });
-    expect(text(html, "index.html")).toContain('og:title" content="Our trip"');
-    const zip = await processZip(buildZip([INDEX]), { slug: "trip", pageUrl, ogTitle: "Our trip" });
-    expect(text(zip, "index.html")).toContain('og:title" content="Our trip"');
-    expect(text(zip, "index.html")).not.toContain('og:title" content="Trip"');
+  it("adds the owner's link-preview description for single HTML uploads and ZIPs", async () => {
+    const options = { slug: "trip", pageUrl, ogDescription: "Ten days in Japan." };
+    const html = processHtml(new TextEncoder().encode(INDEX.data), options);
+    expect(text(html, "index.html")).toContain('og:description" content="Ten days in Japan."');
+    const zip = await processZip(buildZip([INDEX]), options);
+    expect(text(zip, "index.html")).toContain('og:description" content="Ten days in Japan."');
+    expect(text(zip, "index.html")).toContain('og:title" content="Trip"');
   });
 
   it("tags the root index page only", async () => {

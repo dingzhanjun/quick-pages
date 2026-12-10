@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DESCRIPTION_MAX_LENGTH,
   newPageSchema,
-  ogTitleSchema,
+  ogDescriptionSchema,
   pageDescriptionSchema,
   slugSchema,
 } from "./page-input";
@@ -74,19 +74,20 @@ describe("newPageSchema", () => {
   });
 });
 
-describe("ogTitleSchema", () => {
+describe("ogDescriptionSchema", () => {
   it("turns blank or missing into null", () => {
-    expect(ogTitleSchema.parse("   ")).toBeNull();
-    expect(ogTitleSchema.parse(null)).toBeNull();
-    expect(ogTitleSchema.parse(undefined)).toBeNull();
+    expect(ogDescriptionSchema.parse("   ")).toBeNull();
+    expect(ogDescriptionSchema.parse(null)).toBeNull();
+    expect(ogDescriptionSchema.parse(undefined)).toBeNull();
   });
 
-  it("trims a title", () => {
-    expect(ogTitleSchema.parse("  Our trip  ")).toBe("Our trip");
+  it("puts the text on one line", () => {
+    expect(ogDescriptionSchema.parse("  Ten days in Japan.\n\nTemples and trains.  ")).toBe(
+      "Ten days in Japan. Temples and trains.",
+    );
   });
 
-  it("rejects long or multi-line titles", () => {
-    expect(ogTitleSchema.safeParse("x".repeat(121)).success).toBe(false);
-    expect(ogTitleSchema.safeParse("Line one\nLine two").success).toBe(false);
+  it("rejects long descriptions", () => {
+    expect(ogDescriptionSchema.safeParse("x".repeat(301)).success).toBe(false);
   });
 });

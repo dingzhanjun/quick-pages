@@ -30,8 +30,8 @@ export interface ProcessOptions {
    * entry page (root index.html / index.htm) gets Open Graph tags for link previews.
    */
   pageUrl?: string;
-  /** Owner-chosen title for link previews (og:title on the entry page); optional. */
-  ogTitle?: string;
+  /** Owner-chosen text for link previews (og:description on the entry page); optional. */
+  ogDescription?: string;
 }
 
 /**
@@ -85,7 +85,7 @@ export async function processZip(
           body = encode(
             sanitizeHtml(decode(raw), ctx, sink, {
               openGraphUrl: isIndexPage(path) ? options.pageUrl : undefined,
-              openGraphTitle: options.ogTitle,
+              openGraphDescription: options.ogDescription,
               onExtractedImage: (image) => extracted.push(image),
             }),
           );
@@ -171,7 +171,7 @@ export function processHtml(data: Uint8Array, options: ProcessOptions): Processe
     (rule, detail) => report.issue("index.html", rule, detail),
     {
       openGraphUrl: options.pageUrl,
-      openGraphTitle: options.ogTitle,
+      openGraphDescription: options.ogDescription,
       onExtractedImage: (image) => extracted.push(image),
     },
   );

@@ -10,17 +10,23 @@ export const pageDescriptionSchema = z
   .min(DESCRIPTION_MIN_LENGTH, `Description must be at least ${DESCRIPTION_MIN_LENGTH} characters`)
   .max(DESCRIPTION_MAX_LENGTH, `Description must be at most ${DESCRIPTION_MAX_LENGTH} characters`);
 
-export const OG_TITLE_MAX_LENGTH = 120;
+export const OG_DESCRIPTION_MAX_LENGTH = 300;
 
 /**
- * Optional title for link previews (og:title). Blank means "use the page's own title" (null).
- * One line only: it ends up in a <meta> tag.
+ * Optional text for link previews (og:description). Blank means "none" (null). Line breaks and
+ * runs of spaces become single spaces: it ends up in a one-line <meta> tag.
  */
-export const ogTitleSchema = z
+export const ogDescriptionSchema = z
   .string()
-  .trim()
-  .max(OG_TITLE_MAX_LENGTH, `Keep the title under ${OG_TITLE_MAX_LENGTH} characters`)
-  .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), "Use a single line of text")
+  .transform((v) => v.replace(/\s+/g, " ").trim())
+  .pipe(
+    z
+      .string()
+      .max(
+        OG_DESCRIPTION_MAX_LENGTH,
+        `Keep the description under ${OG_DESCRIPTION_MAX_LENGTH} characters`,
+      ),
+  )
   .nullish()
   .transform((v) => v || null);
 
@@ -108,7 +114,7 @@ export const lifetimeSchema = z.enum(PAGE_LIFETIMES, {
 export const newPageSchema = z.object({
   slug: slugSchema,
   description: pageDescriptionSchema,
-  ogTitle: ogTitleSchema,
+  ogDescription: ogDescriptionSchema,
   lifetime: lifetimeSchema,
 });
 

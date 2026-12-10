@@ -7,9 +7,9 @@ const PAGE = "https://go.levrapage.com/trip/";
 const PNG_B64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-function og(html: string, title?: string): string {
+function og(html: string, description?: string): string {
   const doc = parse(html);
-  addOpenGraph(doc, PAGE, title);
+  addOpenGraph(doc, PAGE, description);
   return serialize(doc);
 }
 
@@ -87,23 +87,24 @@ ${PNG_B64.slice(20)}`);
     expect(out).toContain('content="Mine"');
   });
 
-  it("uses the owner's upload-form title over the page's own title", () => {
-    const out = og(
-      "<head><title>From the page</title></head><h1>Heading</h1>",
-      "Our trip to Japan",
-    );
-    expect(out).toContain('og:title" content="Our trip to Japan"');
-    expect(out.match(/og:title/g)).toHaveLength(1);
+  it("adds the owner's upload-form description and keeps the page's own title", () => {
+    const out = og("<head><title>Trip</title></head>", "Ten days in Japan.");
+    expect(out).toContain('og:description" content="Ten days in Japan."');
+    expect(out).toContain('og:title" content="Trip"');
   });
 
-  it("replaces an og:title already in the page with the upload-form title", () => {
+  it("adds no og:description without one from the upload form", () => {
+    expect(og("<head><title>Trip</title></head>")).not.toContain("og:description");
+  });
+
+  it("replaces an og:description already in the page with the upload-form one", () => {
     const out = og(
-      '<head><meta property="og:title" content="Old"><meta property="og:image" content="https://x/y.png"></head>',
-      "New title",
+      '<head><meta property="og:description" content="Old"><meta property="og:title" content="Mine"></head>',
+      "New text",
     );
-    expect(out.match(/og:title/g)).toHaveLength(1);
-    expect(out).toContain('og:title" content="New title"');
-    expect(out).toContain('og:image" content="https://x/y.png"');
+    expect(out.match(/og:description/g)).toHaveLength(1);
+    expect(out).toContain('og:description" content="New text"');
+    expect(out).toContain('og:title" content="Mine"');
   });
 
   it("escapes titles safely", () => {
@@ -112,9 +113,9 @@ ${PNG_B64.slice(20)}`);
     );
   });
 
-  it("escapes upload-form titles safely", () => {
+  it("escapes upload-form descriptions safely", () => {
     expect(og("<head></head>", 'Say "hi" <script>')).toContain(
-      'og:title" content="Say &quot;hi&quot; &lt;script&gt;"',
+      'og:description" content="Say &quot;hi&quot; &lt;script&gt;"',
     );
   });
 });
