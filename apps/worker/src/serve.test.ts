@@ -249,7 +249,7 @@ describe("sitePath", () => {
 });
 
 describe("pageControlsHtml", () => {
-  const html = pageControlsHtml("https://app.levrapage.com/", "trip");
+  const html = pageControlsHtml("https://app.levrapage.com/", "trip", "https://levrapage.com");
 
   it("links to the app's report form for the page", () => {
     expect(html).toContain('href="https://app.levrapage.com/report?page=trip"');
@@ -258,6 +258,12 @@ describe("pageControlsHtml", () => {
   it("adds a script-free back-to-top link", () => {
     expect(html).toContain('<a class="__qp-top" href="#" aria-label="Back to top">');
     expect(html).not.toMatch(/<script|on[a-z]+=/i);
+  });
+
+  it("adds a footer crediting levrapage.com with a link to sign up", () => {
+    expect(html).toContain('<div class="__qp-foot">');
+    expect(html).toMatch(/href="https:\/\/levrapage\.com\/"[^>]*>Powered by levrapage\.com</);
+    expect(html).toMatch(/href="https:\/\/app\.levrapage\.com\/sign-up"[^>]*>Launch My Page</);
   });
 
   it("only hides Top on scroll where CSS supports it", () => {

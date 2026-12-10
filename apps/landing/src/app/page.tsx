@@ -48,6 +48,10 @@ const FACTS = [
       "HTML, CSS, images and fonts, all inside your upload. Scripts are removed, and links to files on other sites don't load. YouTube and Google Maps embeds work.",
   },
   { term: "Size", detail: "Up to 50 MB per upload." },
+  {
+    term: "Page footer",
+    detail: "Every page ends with a small “Powered by levrapage.com” line.",
+  },
 ];
 
 function Brand() {

@@ -4,3 +4,5 @@ INTERNAL_API_SECRET=
 PAGE_SIGNING_SECRET=
 # The app's origin (report links on hosted pages).
 APP_URL=http://localhost:3100
+# The intro page ("Powered by levrapage.com" on hosted pages). Optional; defaults to wrangler.jsonc.
+# LANDING_URL=http://localhost:3200

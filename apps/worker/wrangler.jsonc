@@ -12,5 +12,5 @@
   // Production namespace (created with `npx wrangler kv namespace create PAGES`).
   "kv_namespaces": [{ "binding": "PAGES", "id": "efa9011b1a4347e2972e89d675cbbf45" }],
   // Overridden locally in .dev.vars.
-  "vars": { "APP_URL": "https://app.levrapage.com" },
+  "vars": { "APP_URL": "https://app.levrapage.com", "LANDING_URL": "https://levrapage.com" },
 }

@@ -12,13 +12,15 @@ export interface ServeEnv {
   SITES: R2Bucket;
   PAGES: KVNamespace;
   PAGE_SIGNING_SECRET?: string;
-  /** The app's origin; hosted pages get a "Report page" link pointing there. */
+  /** The app's origin; hosted pages get "Report page" and "Launch My Page" links pointing there. */
   APP_URL?: string;
+  /** The intro page; the "Powered by levrapage.com" footer links there. Falls back to APP_URL. */
+  LANDING_URL?: string;
 }
 
 interface ServeOptions {
   privateCache: boolean;
-  /** Controls ("Top", "Report page") appended to live pages' <body>; null for previews. */
+  /** Controls and footer appended to live pages' <body>; null for previews. */
   pageControls: string | null;
 }
 
@@ -75,7 +77,9 @@ export async function serve(request: Request, env: ServeEnv): Promise<Response> 
   }
   return serveFile(request, env, entry.pageId, entry.deployId, slug, rest, {
     privateCache: Boolean(entry.password),
-    pageControls: env.APP_URL ? pageControlsHtml(env.APP_URL, slug) : null,
+    pageControls: env.APP_URL
+      ? pageControlsHtml(env.APP_URL, slug, env.LANDING_URL || env.APP_URL)
+      : null,
   });
 }
 
@@ -170,14 +174,27 @@ function fileResponse(
 }
 
 /**
- * Small fixed controls added to every live page: "↑ Top" and "Report page". Our markup, not the
- * owner's, and script-free (hosted pages can't run JavaScript): "#" jumps to the top, and where CSS
- * scroll-driven animations are supported the Top button stays hidden until the visitor scrolls.
- * Class names are prefixed so they can't collide with the page's own styles.
+ * Our markup added to the end of every live page's <body>:
+ * - a footer line at the very bottom, "Powered by levrapage.com" (links to the intro page) and
+ *   "Launch My Page" (sign-up), styled to sit quietly in the page rather than as a widget;
+ * - small fixed controls, "↑ Top" and "Report page". Where CSS scroll-driven animations are
+ *   supported, Top stays hidden until the visitor scrolls.
+ * Script-free (hosted pages can't run JavaScript). Class names are prefixed and the footer sets
+ * its own type and spacing so the page's styles can't easily restyle it.
  */
-export function pageControlsHtml(appUrl: string, slug: string): string {
-  const reportHref = `${appUrl.replace(/\/$/, "")}/report?page=${encodeURIComponent(slug)}`;
+export function pageControlsHtml(appUrl: string, slug: string, landingUrl: string): string {
+  const app = appUrl.replace(/\/$/, "");
+  const reportHref = `${app}/report?page=${encodeURIComponent(slug)}`;
+  const signUpHref = `${app}/sign-up`;
+  const landingHref = `${landingUrl.replace(/\/$/, "")}/`;
   const css = [
+    // Footer: a quiet closing line in the page flow, after the owner's content (not a fixed
+    // widget). The bottom padding keeps the fixed controls from covering it.
+    ".__qp-foot{display:block!important;box-sizing:border-box;width:100%;margin:0;padding:28px 16px 56px;clear:both;" +
+      "background:transparent;font:13px/1.6 system-ui,sans-serif;color:#8a929e;text-align:center}",
+    ".__qp-foot a{font:inherit;color:inherit;text-decoration:none}",
+    ".__qp-foot a:hover{text-decoration:underline;text-underline-offset:2px}",
+    ".__qp-foot .__qp-sep{margin:0 8px}",
     ".__qp-ctl{position:fixed;right:8px;bottom:8px;z-index:2147483647;display:flex;gap:6px;align-items:center}",
     ".__qp-ctl a{font:12px/1.4 system-ui,sans-serif;color:#444;background:rgba(255,255,255,.92);border:1px solid #ccc;border-radius:4px;padding:3px 8px;text-decoration:none}",
     ".__qp-ctl a:hover{background:#fff;color:#111}",
@@ -186,6 +203,11 @@ export function pageControlsHtml(appUrl: string, slug: string): string {
   ].join("");
   return (
     `<style>${css}</style>` +
+    `<div class="__qp-foot">` +
+    `<a href="${escapeHtml(landingHref)}" target="_blank" rel="noopener">Powered by levrapage.com</a>` +
+    `<span class="__qp-sep" aria-hidden="true">·</span>` +
+    `<a href="${escapeHtml(signUpHref)}" target="_blank" rel="noopener">Launch My Page</a>` +
+    `</div>` +
     `<div class="__qp-ctl">` +
     `<a class="__qp-top" href="#" aria-label="Back to top">↑ Top</a>` +
     `<a href="${escapeHtml(reportHref)}" rel="nofollow noopener" target="_blank">Report page</a>` +
