@@ -5,8 +5,8 @@
   --slate: #56656c;
   --rule: #d6dad0;
   /* Amber: fills (address highlight, step tile, hover). Text on it is near-black. */
-  --mark: #f6b642;
-  --accent: #f6b642;
+  --mark: #e89a0b;
+  --accent: #e89a0b;
   --accent-ink: #111111;
   /* Text in the amber address block: the same grey as "go.levrapage.com/" in light mode. */
   --slug-ink: #56656c;
@@ -31,10 +31,10 @@
     --ink: #eef1ec;
     --slate: #9fb1b8;
     --rule: #284350;
-    --accent-text: #f6b642;
+    --accent-text: #e89a0b;
     /* The light-theme grey; the dark theme's lighter grey is unreadable on amber. */
     --slug-ink: #46545a;
-    --focus: #f6b642;
+    --focus: #e89a0b;
     /* The logo's navy would vanish on the dark background. */
     --logo-tile: #f4f5f0;
     --surface: #17303c;

@@ -9,8 +9,8 @@
   /* Brand palette (shared with the intro page): deep teal-navy for main actions, amber accent. */
   --color-brand: #152d39;
   --color-brand-hover: #234556;
-  --color-accent: #f6b642;
-  --color-accent-hover: #e3a22f;
+  --color-accent: #e89a0b;
+  --color-accent-hover: #cf8807;
 }
 
 @theme inline {
