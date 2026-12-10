@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CopyButton } from "@/components/copy-button";
 import { primaryActionColors } from "@/components/ui";
 import { db } from "@/db";
 import { deploys, pages } from "@/db/schema";
@@ -72,15 +73,22 @@ async function Dashboard() {
         <ul className="flex flex-col divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
           {rows.map((page) => {
             const status = describeStatus(page, page.deploys[0]);
+            // The public link only opens something while the page is live.
+            const isLive =
+              page.status === "live" && !(page.expiresAt && page.expiresAt <= new Date());
+            const publicUrl = `${pagesUrl.replace(/\/$/, "")}/${page.slug}/`;
             return (
               <li key={page.id} className="flex flex-col gap-1 px-4 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Link
-                    href={`/dashboard/pages/${page.id}`}
-                    className="font-medium underline-offset-2 hover:underline"
-                  >
-                    {pagesHost}/{page.slug}/
-                  </Link>
+                  <span className="flex items-center gap-1">
+                    <Link
+                      href={`/dashboard/pages/${page.id}`}
+                      className="font-medium underline-offset-2 hover:underline"
+                    >
+                      {pagesHost}/{page.slug}/
+                    </Link>
+                    {isLive && <CopyButton text={publicUrl} label="Copy public address" />}
+                  </span>
                   <span
                     className={`text-sm ${status.tone === "error" ? "text-red-600 dark:text-red-400" : "text-neutral-500"}`}
                   >

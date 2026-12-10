@@ -464,6 +464,21 @@ h3 {
   line-height: 1.55;
 }
 
+.example {
+  margin: 1.5rem 0 0;
+  color: var(--slate);
+}
+
+.example a {
+  color: var(--ink);
+  font-weight: 650;
+  text-underline-offset: 0.2em;
+}
+
+.example a:hover {
+  color: var(--blue);
+}
+
 /* Contact form. */
 .contact {
   padding-block: clamp(2.5rem, 6vw, 4rem);

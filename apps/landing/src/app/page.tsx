@@ -5,6 +5,8 @@ import { ContactForm } from "./contact-form";
 import { CopyButton } from "./copy-button";
 
 const APP_URL = "https://app.levrapage.com";
+// A live page made from an AI prompt, shown as an example.
+const EXAMPLE_PAGE = { title: "Birthday Party", url: "https://go.levrapage.com/party/" };
 const SIGN_UP = `${APP_URL}/sign-up`;
 const SIGN_IN = `${APP_URL}/sign-in`;
 
@@ -175,6 +177,14 @@ export default function Home() {
               </figure>
             ))}
           </div>
+          <p className="example">
+            See one live:{" "}
+            <a href={EXAMPLE_PAGE.url} target="_blank" rel="noopener">
+              {EXAMPLE_PAGE.title}
+            </a>
+            , a page made from a prompt like these and published at{" "}
+            <code>go.levrapage.com/party/</code>.
+          </p>
         </section>
 
         <section className="facts" aria-labelledby="facts-title">
@@ -215,6 +225,9 @@ export default function Home() {
             <a href="#steps-title">How it works</a>
             <a href="#facts-title">Good to know</a>
             <a href="#contact-title">Contact</a>
+            <a href={EXAMPLE_PAGE.url} target="_blank" rel="noopener">
+              Example page
+            </a>
             <a href={SIGN_UP}>Create your page</a>
             <a href={SIGN_IN}>Sign in</a>
             <a href={`${APP_URL}/report`}>Report a page</a>
